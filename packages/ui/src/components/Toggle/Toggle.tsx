@@ -267,8 +267,8 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
               "duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
               "focus-visible:sp-focus-ring",
               !disabled && !locked && "active:scale-[var(--sp-scale-press)]",
-              // Unpressed + pressed looks (no hover reaction while read-only / inactive)
-              locked
+              // Unpressed + pressed looks (no hover reaction while read-only / inactive / disabled / loading)
+              locked || disabled
                 ? withoutHover(
                     `${offByVariant[variant][inverse]} ${pressedByVariant[variant][color]}`,
                   )
@@ -279,8 +279,11 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
               "aria-[invalid=true]:!border-danger",
               // Size
               isIconOnly ? cn(iconSquare[squareSize], "px-0") : sizeClasses[size],
-              // Disabled / loading
-              "disabled:pointer-events-none disabled:opacity-[var(--sp-state-disabled-opacity)]",
+              // Disabled / loading keep pointer events so the cursor shows, like Button (GEO-978):
+              // not-allowed, or progress while loading. Hover is removed above; clicks are
+              // ignored because it's natively disabled.
+              "disabled:opacity-[var(--sp-state-disabled-opacity)]",
+              loading ? "cursor-progress" : disabled && "cursor-not-allowed",
               loading && "disabled:opacity-80",
               // Read-only: focusable, state locked. The pressed look stays; unpressed goes sunken
               // like a read-only Input.

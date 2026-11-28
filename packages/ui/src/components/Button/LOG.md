@@ -1,5 +1,34 @@
 # Button — Change Log
 
+## 2026-11-28 — Not-allowed and progress cursors when disabled or loading (GEO-978)
+
+George chose cursor option (a): fix it in Button.
+
+- **Before:** disabled and loading Buttons had `pointer-events: none` and the base `cursor-pointer`. The computed cursor stayed `pointer`, and the cursor you actually saw was whatever lay underneath, never not-allowed.
+- **Now:**
+  - Disabled, loading and inactive Buttons keep pointer events. The cursor is `not-allowed` when disabled or inactive, and `progress` when loading.
+  - Every hover effect is removed (`withoutHover` on the colour × variant classes, which inactive already used), and so is the press scale.
+  - Clicks are still ignored: disabled is native, and Base UI swallows activation while loading or inactive.
+  - Inactive behaves exactly as before.
+- **Checked in Chromium** (cursor, pointer events, background before and after hover, press scale, click):
+  - **Button › Disabled:** `not-allowed`, pe auto, the background is unchanged on hover for solid, outline, brand and danger, no press scale, and 0 click events (native disabled).
+  - **Button › Loading:** `progress`, pe auto, the background is unchanged on hover, no scale. The click reaches the element, but Base UI swallows it, so `onClick` isn't called (unit test).
+  - **Button › Inactive:** unchanged: `not-allowed`, pe auto, no hover change, no scale.
+- **Built on Button:** Accordion, Combobox, CopyButton, DescriptionList, Form, Input, NavigationMenu, Select, Slider, Toast and Toolbar inherit this. CopyButton's own workaround is removed.
+- **Toggle isn't built on Button.** It had the same gap and is fixed the same way, in its own commit (see Toggle's LOG).
+- **Test:** disabled, loading and inactive have the cursor and no hover, press or `pointer-events-none` classes, and clicks don't call `onClick`. An enabled Button keeps its hover and press.
+
+## 2026-11-28 — Centre the loading spinner (GEO-978)
+
+George: "the spinner looks a bit off-axis".
+
+- **Cause:** the icon slot (`data-slot="button-icon"`) was a plain inline `<span>`. A normal icon is an `<svg>` child and was sized by `[&>svg]`. The loading Spinner is an inline-flex `<span>` around its svg, so it sat on the text baseline, and the space below the baseline pushed it up: dy −2px, and −3px at lg and in the 40×40 icon-only button. `[&>svg]` didn't reach its nested svg either, so it was sized at `1em` instead.
+- **Fix:** all three icon slots are now `inline-flex items-center justify-center`, and use `[&_svg]` instead of `[&>svg]`, so the Spinner's svg is `--sp-control-icon` too. The idle icon and the spinner are both 20px at default density.
+- **Checked in Chromium** (centre of the icon minus centre of the button), before and after:
+  - **Spinners:** Button › Loading dy −2/−3 → 0, at every size and icon-only, with dx 0 for icon-only. CopyButton loading cells −2 → 0. Toggle was already 0 and is unchanged.
+  - **Normal icons:** all 102 in Button › Variants, Button › Loading, Toggle and CopyButton › States are in exactly the same place.
+- **Separate gap, not fixed here:** a disabled or loading Button computes `cursor: pointer` under `pointer-events: none`, so `not-allowed` never shows. CopyButton works around it; Button itself needs a decision (coordinator).
+
 ## 2026-11-23 — The loading spinner is decorative (GEO-935, WCAG 2.5.3)
 
 - **Before:** a loading Button rendered Spinner as is, with `role="status"` and a hidden "Loading". So the name became "Loading Saving" instead of the visible "Saving".

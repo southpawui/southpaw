@@ -1,5 +1,14 @@
 # Toggle — Change Log
 
+## 2026-11-28 — Not-allowed and progress cursors when disabled or loading (GEO-978)
+
+The same gap as Button (George chose option (a): fix it at the source). Toggle isn't built on Button, so it's fixed here too.
+
+- **Before:** `disabled:pointer-events-none` and the base `cursor-pointer`, so a disabled or loading Toggle never showed a not-allowed cursor.
+- **Now:** it keeps pointer events. The cursor is `not-allowed` when disabled and `progress` when loading, with hover removed (`withoutHover`, as read-only and inactive already used) and no press scale. Clicks are ignored, because it's natively disabled.
+- **Chromium (Toggle › Loading, read-only, inactive):** loading is `progress` and disabled is `not-allowed`, both with pe auto. The background is unchanged on hover, pressed or not, there's no scale, there are 0 click events, and `aria-pressed` doesn't change.
+- **Test:** the cursor, no hover classes, no `pointer-events-none`, and a click doesn't call `onPressedChange`.
+
 ## 2026-11-23 — The loading spinner is decorative (GEO-935, WCAG 2.5.3)
 
 The same fix as Button, found in Form review.

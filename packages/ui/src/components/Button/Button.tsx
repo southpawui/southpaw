@@ -43,6 +43,13 @@ function withoutHover(classes: string | undefined): string | undefined {
     .join(" ");
 }
 
+// The icon (or loading Spinner) slot. inline-flex + centred: a Spinner is an inline-flex
+// <span> around its svg, so as a plain inline child it sat on the text baseline and the
+// descender space pushed it 2–3px up (GEO-978). `[&_svg]` (not `>`) also reaches the
+// Spinner's nested svg, so idle icon and spinner are the same --sp-control-icon size.
+const iconSlotClasses =
+  "inline-flex shrink-0 items-center justify-center [&_svg]:h-[var(--sp-control-icon)] [&_svg]:w-[var(--sp-control-icon)]";
+
 // Color × variant class map
 const colorVariantClasses: Record<string, Record<string, string>> = {
   default: {
@@ -98,6 +105,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Inactive only applies while the button isn't genuinely disabled or loading.
     const isInactive = inactive && !disabled && !loading;
     const isIconOnly = size === "icon";
+    // Can't be pressed right now: no hover, no press, a not-allowed / progress cursor
+    const unavailable = Boolean(disabled) || loading || isInactive;
     // When loading, show spinner in place of icon
     // The spinner is decorative here: the button itself is aria-busy, and the spinner's own
     // "Loading" would otherwise join the name ("Loading Saving"), so the name stops matching the
@@ -136,23 +145,25 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             // Motion (Emil's easing)
             "transition-[color,background-color,border-color,box-shadow,transform]",
             "duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-            // Press feedback (Emil's scale) — not when loading
-            !loading && !isInactive && "active:scale-[var(--sp-scale-press)]",
+            // Press feedback (Emil's scale) — only when it can be pressed
+            !unavailable && "active:scale-[var(--sp-scale-press)]",
             // Focus — two-tone ring
             "focus-visible:sp-focus-ring",
-            // Disabled / loading
-            "disabled:pointer-events-none",
+            // Disabled / loading / inactive keep pointer events, so the cursor shows:
+            // not-allowed, or progress while loading (GEO-978). Before, `pointer-events: none`
+            // left the computed cursor at `pointer` and the real one was whatever lay
+            // underneath. Clicks are still ignored: disabled is native, and Base UI swallows
+            // activation while loading or inactive. Hover and press effects are removed below.
+            loading ? "cursor-progress" : unavailable && "cursor-not-allowed",
             // Loading is natively disabled too, but it isn't "unavailable": it keeps a light 90%
             // fade (busy) instead of the disabled fade. Before GEO-961 the :disabled rule won
             // (higher specificity), so a loading Button showed at the full disabled fade.
-            loading
-              ? "pointer-events-none opacity-90"
-              : "disabled:opacity-[var(--sp-state-disabled-opacity)]",
-            // Inactive: the disabled look, but pointer events stay on so a Tooltip can open.
-            isInactive && "cursor-not-allowed opacity-[var(--sp-state-disabled-opacity)]",
+            loading ? "opacity-90" : "disabled:opacity-[var(--sp-state-disabled-opacity)]",
+            // Inactive: the disabled look, focusable, so a Tooltip can explain why.
+            isInactive && "opacity-[var(--sp-state-disabled-opacity)]",
 
-            // Color × Variant
-            isInactive
+            // Color × Variant (no hover when it can't be pressed)
+            unavailable
               ? withoutHover(colorVariantClasses[color]?.[variant])
               : colorVariantClasses[color]?.[variant],
 
@@ -182,19 +193,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isIconOnly ? (
-          <span
-            data-slot="button-icon"
-            className="shrink-0 [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]"
-          >
+          <span data-slot="button-icon" className={iconSlotClasses}>
             {displayIcon ?? textContent}
           </span>
         ) : (
           <>
             {hasIcon && iconPosition === "start" && (
-              <span
-                data-slot="button-icon"
-                className="shrink-0 [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]"
-              >
+              <span data-slot="button-icon" className={iconSlotClasses}>
                 {displayIcon}
               </span>
             )}
@@ -207,10 +212,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               textContent
             )}
             {hasIcon && iconPosition === "end" && (
-              <span
-                data-slot="button-icon"
-                className="shrink-0 [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]"
-              >
+              <span data-slot="button-icon" className={iconSlotClasses}>
                 {displayIcon}
               </span>
             )}

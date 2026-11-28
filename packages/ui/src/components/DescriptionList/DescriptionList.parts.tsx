@@ -10,7 +10,7 @@ import { Tooltip } from "../Tooltip/Tooltip";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
-import { CopyButton } from "./copy-button";
+import { CopyButton } from "../CopyButton/CopyButton";
 import {
   formatDescriptionValue,
   isEmptyValue,
@@ -55,6 +55,8 @@ export interface DescriptionListLabels {
   copy: string;
   copied: string;
   copyFailed: string;
+  /** The recovery hint after a failed copy, given the shortcut ("⌘C" / "Ctrl+C"). From CopyButton (GEO-978). */
+  copyFailedHint: (shortcut: string) => string;
   /** Name of the info button next to a term: `info("Email")` → "More about Email". */
   info: (term?: string) => string;
   /** Hidden text in a value that's still loading, so reading the list says so. */
@@ -66,6 +68,7 @@ export const defaultDescriptionListLabels: DescriptionListLabels = {
   copy: "Copy",
   copied: "Copied",
   copyFailed: "Copy failed",
+  copyFailedHint: (shortcut) => `Select the text and press ${shortcut}`,
   info: (term) => (term ? `More about ${term}` : "More information"),
   loading: "Loading",
 };
@@ -799,12 +802,22 @@ const Details = React.forwardRef<HTMLElement, DetailsProps>(
             <span ref={valueRef} data-slot="description-list-value" className="min-w-0">
               {content}
             </span>
+            {/* The public CopyButton (GEO-978), small so the row keeps its height */}
             <CopyButton
-              getText={() =>
+              data-slot="description-list-copy"
+              size="sm"
+              getValue={() =>
                 typeof copyable === "string" ? copyable : (valueRef.current?.textContent ?? "")
               }
               context={item?.term}
-              labels={root.labels}
+              labels={{
+                copy: root.labels.copy,
+                copied: root.labels.copied,
+                copyFailed: root.labels.copyFailed,
+                failedHint: root.labels.copyFailedHint,
+              }}
+              // The negative margin stops it pushing the line apart
+              className="-my-1 shrink-0 [&_svg]:size-[1em]"
             />
           </>
         ) : (

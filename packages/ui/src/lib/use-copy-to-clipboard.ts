@@ -16,11 +16,12 @@ import { announce as announceMessage } from "./announce";
  * Uses the async Clipboard API, falling back to `execCommand("copy")` where
  * it's missing (insecure origins, old WebViews).
  *
- * Shared on purpose: DescriptionList's copy button uses it today, and the
- * public CopyButton (GEO-978) will too.
+ * Public through CopyButton (GEO-978), for building your own copy UI.
+ * `format: "text/html"` writes rich text with a plain-text fallback.
  * ============================================================ */
 
 export type CopyStatus = "idle" | "copied" | "failed";
+export type CopyFormat = "text/plain" | "text/html";
 
 export interface UseCopyToClipboardOptions {
   /** How long "copied" / "failed" lasts before going back to "idle", in ms. Default 2000. */
@@ -55,7 +56,38 @@ function legacyCopy(text: string): boolean {
   return ok;
 }
 
-export async function copyText(text: string): Promise<boolean> {
+/** The text of an HTML string, for the plain-text half of an HTML copy. */
+export function htmlToText(html: string): string {
+  if (typeof DOMParser === "undefined") return html.replace(/<[^>]*>/g, "");
+  return new DOMParser().parseFromString(html, "text/html").body.textContent ?? "";
+}
+
+/**
+ * Copy text, or HTML with a plain-text fallback (`format: "text/html"`).
+ * Returns whether it worked; never throws.
+ */
+export async function copyText(text: string, format: CopyFormat = "text/plain"): Promise<boolean> {
+  if (format === "text/html") {
+    const plain = htmlToText(text);
+    try {
+      if (
+        typeof navigator !== "undefined" &&
+        navigator.clipboard?.write &&
+        typeof ClipboardItem !== "undefined"
+      ) {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            "text/html": new Blob([text], { type: "text/html" }),
+            "text/plain": new Blob([plain], { type: "text/plain" }),
+          }),
+        ]);
+        return true;
+      }
+    } catch {
+      // Rich copy refused: fall back to the plain text below
+    }
+    return copyText(plain);
+  }
   try {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text);
@@ -89,14 +121,21 @@ export function useCopyToClipboard({
   }, []);
 
   const copy = React.useCallback(
-    async (text: string) => {
-      const ok = await copyText(text);
+    async (
+      text: string,
+      options: {
+        format?: CopyFormat;
+        /** Per-call messages, e.g. a failure hint with the platform shortcut. */
+        announce?: { copied: string; failed: string } | false;
+      } = {},
+    ) => {
+      const ok = await copyText(text, options.format);
       onCopyRef.current?.(text, ok);
       // Unmounted while the clipboard was busy: no state, timer or announcement.
       if (!mounted.current) return ok;
       clearTimeout(timer.current);
       setStatus(ok ? "copied" : "failed");
-      const messages = announceRef.current;
+      const messages = options.announce ?? announceRef.current;
       // Forced: a second copy within the announcer's 7s window must be heard too.
       if (messages) announceMessage(ok ? messages.copied : messages.failed, { force: true });
       timer.current = setTimeout(() => setStatus("idle"), timeout);
@@ -105,5 +144,18 @@ export function useCopyToClipboard({
     [timeout],
   );
 
-  return { copy, status };
+  /** Report a failure without copying, e.g. when fetching the value failed. */
+  const fail = React.useCallback(
+    (options: { announce?: { copied: string; failed: string } | false } = {}) => {
+      if (!mounted.current) return;
+      clearTimeout(timer.current);
+      setStatus("failed");
+      const messages = options.announce ?? announceRef.current;
+      if (messages) announceMessage(messages.failed, { force: true });
+      timer.current = setTimeout(() => setStatus("idle"), timeout);
+    },
+    [timeout],
+  );
+
+  return { copy, fail, status };
 }
