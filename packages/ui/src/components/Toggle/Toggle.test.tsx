@@ -307,3 +307,14 @@ describe("Toggle cursor when it can't be pressed (GEO-978)", () => {
     expect(onPressedChange).not.toHaveBeenCalled();
   });
 });
+
+describe("Toggle loading fade (GEO-961)", () => {
+  it("loading has one light fade, the same as Button's, not the disabled fade", () => {
+    render(<Toggle label="Pin" loading />);
+    const toggle = screen.getByRole("button");
+    expect(toggle).toHaveClass("disabled:opacity-90");
+    expect(toggle.className).not.toContain("disabled:opacity-80");
+    // tailwind-merge keeps only the loading fade
+    expect(toggle.className).not.toContain("disabled:opacity-[var(--sp-state-disabled-opacity)]");
+  });
+});

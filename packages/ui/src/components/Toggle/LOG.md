@@ -1,5 +1,13 @@
 # Toggle — Change Log
 
+## 2026-11-28 — Loading fade matches Button's 0.9 (GEO-961)
+
+George chose (a) for GEO-961. Button's double fade was already fixed in `a2f5f84` (GEO-970 Part A), and every loading Button measures 0.9.
+
+- **Before:** Toggle's loading fade was a single fade of 0.8, so loading looked different from Button's 0.9.
+- **Now:** `disabled:opacity-90`, the same as Button. Loading is busy, not unavailable, so it keeps one light fade, and disabled keeps `--sp-state-disabled-opacity`.
+- **Test:** loading has `disabled:opacity-90`, and neither 0.8 nor the disabled fade.
+
 ## 2026-11-28 — Not-allowed and progress cursors when disabled or loading (GEO-978)
 
 The same gap as Button (George chose option (a): fix it at the source). Toggle isn't built on Button, so it's fixed here too.

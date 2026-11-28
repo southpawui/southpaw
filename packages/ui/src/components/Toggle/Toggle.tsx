@@ -284,7 +284,8 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
               // ignored because it's natively disabled.
               "disabled:opacity-[var(--sp-state-disabled-opacity)]",
               loading ? "cursor-progress" : disabled && "cursor-not-allowed",
-              loading && "disabled:opacity-80",
+              // Loading is busy, not unavailable: one light fade, the same 0.9 as Button (GEO-961)
+              loading && "disabled:opacity-90",
               // Read-only: focusable, state locked. The pressed look stays; unpressed goes sunken
               // like a read-only Input.
               readOnly &&
