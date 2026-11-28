@@ -43,6 +43,13 @@ function withoutHover(classes: string | undefined): string | undefined {
     .join(" ");
 }
 
+// The icon (or loading Spinner) slot. inline-flex + centred: a Spinner is an inline-flex
+// <span> around its svg, so as a plain inline child it sat on the text baseline and the
+// descender space pushed it 2–3px up (GEO-978). `[&_svg]` (not `>`) also reaches the
+// Spinner's nested svg, so idle icon and spinner are the same --sp-control-icon size.
+const iconSlotClasses =
+  "inline-flex shrink-0 items-center justify-center [&_svg]:h-[var(--sp-control-icon)] [&_svg]:w-[var(--sp-control-icon)]";
+
 // Color × variant class map
 const colorVariantClasses: Record<string, Record<string, string>> = {
   default: {
@@ -182,19 +189,13 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isIconOnly ? (
-          <span
-            data-slot="button-icon"
-            className="shrink-0 [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]"
-          >
+          <span data-slot="button-icon" className={iconSlotClasses}>
             {displayIcon ?? textContent}
           </span>
         ) : (
           <>
             {hasIcon && iconPosition === "start" && (
-              <span
-                data-slot="button-icon"
-                className="shrink-0 [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]"
-              >
+              <span data-slot="button-icon" className={iconSlotClasses}>
                 {displayIcon}
               </span>
             )}
@@ -207,10 +208,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               textContent
             )}
             {hasIcon && iconPosition === "end" && (
-              <span
-                data-slot="button-icon"
-                className="shrink-0 [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]"
-              >
+              <span data-slot="button-icon" className={iconSlotClasses}>
                 {displayIcon}
               </span>
             )}

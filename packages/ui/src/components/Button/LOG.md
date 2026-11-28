@@ -1,5 +1,16 @@
 # Button — Change Log
 
+## 2026-11-28 — Centre the loading spinner (GEO-978)
+
+George: "the spinner looks a bit off-axis".
+
+- **Cause:** the icon slot (`data-slot="button-icon"`) was a plain inline `<span>`. A normal icon is an `<svg>` child and was sized by `[&>svg]`. The loading Spinner is an inline-flex `<span>` around its svg, so it sat on the text baseline, and the space below the baseline pushed it up: dy −2px, and −3px at lg and in the 40×40 icon-only button. `[&>svg]` didn't reach its nested svg either, so it was sized at `1em` instead.
+- **Fix:** all three icon slots are now `inline-flex items-center justify-center`, and use `[&_svg]` instead of `[&>svg]`, so the Spinner's svg is `--sp-control-icon` too. The idle icon and the spinner are both 20px at default density.
+- **Checked in Chromium** (centre of the icon minus centre of the button), before and after:
+  - **Spinners:** Button › Loading dy −2/−3 → 0, at every size and icon-only, with dx 0 for icon-only. CopyButton loading cells −2 → 0. Toggle was already 0 and is unchanged.
+  - **Normal icons:** all 102 in Button › Variants, Button › Loading, Toggle and CopyButton › States are in exactly the same place.
+- **Separate gap, not fixed here:** a disabled or loading Button computes `cursor: pointer` under `pointer-events: none`, so `not-allowed` never shows. CopyButton works around it; Button itself needs a decision (coordinator).
+
 ## 2026-11-23 — The loading spinner is decorative (GEO-935, WCAG 2.5.3)
 
 - **Before:** a loading Button rendered Spinner as is, with `role="status"` and a hidden "Loading". So the name became "Loading Saving" instead of the visible "Saving".
