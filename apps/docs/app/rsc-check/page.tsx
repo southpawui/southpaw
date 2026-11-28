@@ -18,6 +18,7 @@ import { Checkbox } from "@southpawui/ui/Checkbox";
 import { CheckboxGroup } from "@southpawui/ui/CheckboxGroup";
 import { Collapsible } from "@southpawui/ui/Collapsible";
 import { Combobox } from "@southpawui/ui/Combobox";
+import { CopyButton } from "@southpawui/ui/CopyButton";
 import { ContextMenu } from "@southpawui/ui/ContextMenu";
 import { DescriptionList } from "@southpawui/ui/DescriptionList";
 import { Dialog } from "@southpawui/ui/Dialog";
@@ -129,6 +130,9 @@ export default function RscCheck() {
         </Field.Root>
         <Combobox.Content />
       </Combobox.Root>
+
+      <CopyButton value="sk_live_123" context="API key" />
+      <CopyButton value="https://southpaw.dev" label context="link" />
 
       <ContextMenu.Root>
         <ContextMenu.Trigger>Right-click here</ContextMenu.Trigger>

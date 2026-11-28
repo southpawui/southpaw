@@ -1,5 +1,13 @@
 # DescriptionList — Change Log
 
+## 2026-11-28 — Uses the public CopyButton (GEO-978)
+
+- `Details copyable` now renders the public `CopyButton` (`size="sm"`, `data-slot="description-list-copy"` kept, `-my-1` so the row keeps its height). The internal `copy-button.tsx` is deleted.
+- The behaviour and look are unchanged, and all 48 tests pass without edits.
+- **New label, `copyFailedHint(shortcut)`:** the failure hint from CopyButton ("Select the text and press ⌘C"). It's passed through, so a translated list translates the hint too. It defaults to English.
+- A failed copy now says "Copy failed. Select the text and press ⌘C" (Ctrl+C off Apple), in the tooltip and the announcement (George, GEO-978 decision 8a).
+- See CopyButton's LOG.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `DescriptionList.parts.tsx` (`"use client"`, one named export per part). `DescriptionList.tsx` is now a server-safe entry that rebuilds the `DescriptionList` namespace and re-exports its types and helpers, so `<DescriptionList.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.
