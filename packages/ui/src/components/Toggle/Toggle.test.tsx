@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toggle } from "./Toggle";
@@ -283,5 +284,26 @@ describe("Toggle", () => {
       );
       expect(toggle("Bold")).toHaveAttribute("data-variant", "solid");
     });
+  });
+});
+
+describe("Toggle cursor when it can't be pressed (GEO-978)", () => {
+  it("disabled and loading keep pointer events: not-allowed / progress, no hover, clicks ignored", async () => {
+    const onPressedChange = vi.fn();
+    render(
+      <>
+        <Toggle label="Disabled" disabled onPressedChange={onPressedChange} />
+        <Toggle label="Loading" loading onPressedChange={onPressedChange} />
+      </>,
+    );
+    const [disabled, loading] = screen.getAllByRole("button");
+    expect(disabled).toHaveClass("cursor-not-allowed");
+    expect(loading).toHaveClass("cursor-progress");
+    for (const b of [disabled!, loading!]) {
+      expect(b.className).not.toContain("pointer-events-none");
+      expect(b.className).not.toMatch(/(^|\s)hover:/);
+      await userEvent.click(b);
+    }
+    expect(onPressedChange).not.toHaveBeenCalled();
   });
 });
