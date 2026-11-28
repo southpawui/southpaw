@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -p ${STORYBOOK_PORT:-6006}",
     "build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build -o dist",
-    "test:stories": "echo 'Story tests run via Storybook addon-vitest in the Storybook UI'"
+    "test:stories": "echo 'Story tests run via Storybook addon-vitest in the Storybook UI'",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@southpawui/tokens": "workspace:*",
@@ -18,6 +19,7 @@
     "@phosphor-icons/react": "^2.1.10",
     "@storybook/addon-a11y": "^10",
     "@storybook/addon-vitest": "^10.6.6",
+    "@storybook/react": "^10",
     "@storybook/react-vite": "^10",
     "@storybook/test": "^8.6.15",
     "@tailwindcss/vite": "^4",
@@ -25,6 +27,7 @@
     "@types/react-dom": "^19",
     "storybook": "^10",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

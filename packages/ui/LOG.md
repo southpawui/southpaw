@@ -2,6 +2,32 @@
 
 Changes that apply across the package, not to one component. Each component's own `LOG.md` records its own changes.
 
+## 2026-11-28 — Typecheck covers every TypeScript workspace (GEO-951)
+
+**Already in place** (from `a2f5f84`, GEO-970 Part A):
+
+- `packages/ui` has `"typecheck": "tsc --noEmit"`, and its tsconfig `include: ["src"]` covers components, stories, tests and lib, with vitest and jest-dom types.
+- The root `typecheck` runs `turbo typecheck`, and CI's Typecheck job runs `pnpm turbo typecheck`.
+
+**What was still skipped:** `apps/storybook` had a tsconfig but no `typecheck` script, so Turbo never checked `.storybook/main.ts`, `preview.ts` or `vitest.setup.ts`. Checking it surfaced 5 real errors:
+
+- `@storybook/react` and `vitest` didn't resolve from `apps/storybook`. Its config imports them, but it didn't declare them. Storybook 10's `@storybook/react-vite` doesn't re-export them.
+- Two decorator parameters were implicitly `any` (a knock-on of the missing types).
+
+The same tsconfig also re-included `packages/ui/src` without ui's test types, which produced hundreds of false jest-dom matcher errors.
+
+**Fix (minimal):**
+
+- `apps/storybook`: `"typecheck": "tsc --noEmit"`.
+- devDependencies `@storybook/react` ^10 and `vitest` ^4.1.12. Both were already installed through other packages, at the same versions; the lockfile only adds the specifiers.
+- The tsconfig `include` is narrowed to `.storybook/**/*.ts`. `packages/ui` checks its own source.
+
+**Result:** `pnpm typecheck` runs 3 tasks (storybook, ui, docs), all passing.
+
+**Proof:** with `size="huge"` in a Button story, `pnpm typecheck` exits 2: `Button.stories.tsx(53,47): error TS2322: Type '"huge"' is not assignable to type '"sm" | "md" | "lg" | "icon" | undefined'`, and `Failed: @southpawui/ui#typecheck`. Reverted, it exits 0 with 3 of 3 tasks.
+
+**Not done (listed for the coordinator):** the root `e2e/*.ts` tools (verify, screenshot, a11y, dom, interact) aren't in any workspace and have no tsconfig. Checking them needs a root tsconfig plus root `@types/node`, Playwright and axe types, with an unknown error count, so it isn't a minimal change. `packages/tokens` and `packages/registry` have no TypeScript.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 **The problem.** Rendering any Southpaw component from a Next.js App Router Server Component crashed. The docs site (GEO-894) found it.
