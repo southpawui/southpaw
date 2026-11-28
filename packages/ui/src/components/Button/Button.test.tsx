@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button } from "./Button";
@@ -192,5 +193,38 @@ describe("Button", () => {
     expect(screen.getByRole("button", { name: "Off" }).className).toContain(
       "disabled:opacity-[var(--sp-state-disabled-opacity)]",
     );
+  });
+});
+
+describe("Button cursor when it can't be pressed (GEO-978)", () => {
+  it("disabled and loading keep pointer events: not-allowed / progress, no hover, no press, clicks ignored", async () => {
+    const onClick = vi.fn();
+    render(
+      <>
+        <Button disabled onClick={onClick}>
+          Disabled
+        </Button>
+        <Button loading onClick={onClick}>
+          Loading
+        </Button>
+        <Button inactive onClick={onClick}>
+          Inactive
+        </Button>
+        <Button>Enabled</Button>
+      </>,
+    );
+    const [disabled, loading, inactive, enabled] = screen.getAllByRole("button");
+    expect(disabled).toHaveClass("cursor-not-allowed");
+    expect(loading).toHaveClass("cursor-progress");
+    expect(inactive).toHaveClass("cursor-not-allowed");
+    for (const b of [disabled!, loading!, inactive!]) {
+      expect(b.className).not.toContain("pointer-events-none");
+      expect(b.className).not.toMatch(/(^|\s)hover:/);
+      expect(b.className).not.toContain("active:scale");
+      await userEvent.click(b);
+    }
+    expect(onClick).not.toHaveBeenCalled();
+    expect(enabled!.className).toMatch(/(^|\s)hover:/);
+    expect(enabled).toHaveClass("cursor-pointer", "active:scale-[var(--sp-scale-press)]");
   });
 });
