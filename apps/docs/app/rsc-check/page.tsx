@@ -156,7 +156,7 @@ export default function RscCheck() {
         </ErrorSummary.List>
       </ErrorSummary.Root>
 
-      <Form>
+      <Form.Root>
         <Fieldset.Root>
           <Fieldset.Legend>Details</Fieldset.Legend>
           <Field.Root>
@@ -173,7 +173,7 @@ export default function RscCheck() {
             <Input.Password />
           </Field.Root>
         </Fieldset.Root>
-      </Form>
+      </Form.Root>
 
       <Indicator count={3} label="3 new">
         <Button>Inbox</Button>
