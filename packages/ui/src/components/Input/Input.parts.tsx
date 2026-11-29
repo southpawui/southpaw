@@ -15,6 +15,7 @@ import {
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { Button } from "../Button/Button";
+import { useControlSize, type ControlSize } from "../../lib/control-size";
 
 // Heavy deps — only pulled in when Input.Phone or Input.Card are used
 import {
@@ -99,8 +100,24 @@ export type InputPurpose = keyof typeof purposeConfig;
 /* ============================================================
  * Addon padding helper
  * ============================================================ */
+// No text size here: addons inherit the group's text-sm / text-base (size="lg"), like NumberField.
 const addonClasses =
-  "text-fg-muted flex shrink-0 items-center text-sm select-none [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]";
+  "text-fg-muted flex shrink-0 items-center select-none [&>svg]:h-[var(--sp-control-icon)] [&>svg]:w-[var(--sp-control-icon)]";
+
+/**
+ * Height of anything sitting inside the bordered box (password toggle, phone code): the box's
+ * height less 2px border and 2px inset each side, so it follows `size`. Never under 24px
+ * (WCAG 2.5.8): at compact sm the box is 28px, so the inset drops to 0 rather than the
+ * target shrinking to 20px.
+ */
+const inputInnerControlClasses =
+  "h-[max(1.5rem,calc(var(--sp-input-height)-8px))] rounded-[calc(var(--radius-DEFAULT)-4px)]";
+
+const inputHeight: Record<ControlSize, string> = {
+  sm: "[--sp-input-height:var(--sp-control-height-sm)]",
+  md: "[--sp-input-height:var(--sp-control-height)]",
+  lg: "[--sp-input-height:var(--sp-control-height-lg)]",
+};
 
 function addonPadding(content: React.ReactNode, side: "left" | "right"): string {
   if (typeof content === "string") return side === "left" ? "pl-3" : "pr-3";
@@ -118,7 +135,10 @@ type InputChangeEvent = Parameters<
   NonNullable<React.ComponentProps<typeof BaseInput>["onChange"]>
 >[0];
 
-export interface InputProps extends Omit<React.ComponentProps<typeof BaseInput>, "className"> {
+export interface InputProps extends Omit<
+  React.ComponentProps<typeof BaseInput>,
+  "className" | "size"
+> {
   /**
    * Classes for the outer input group (the bordered box), so a string. Base UI's
    * function-of-state form isn't available there; style states with the group's
@@ -130,6 +150,14 @@ export interface InputProps extends Omit<React.ComponentProps<typeof BaseInput>,
   append?: React.ReactNode;
   /** Show valid/success state — green border + checkmark */
   valid?: boolean;
+  /**
+   * Height (and lg text size), from the density-aware control-height tokens, like NumberField
+   * and Button. Defaults to the `size` of the nearest Form.Root, Field.Root or ButtonGroup
+   * that sets one, then "md".
+   */
+  size?: ControlSize;
+  /** The native `size` attribute (visible width in characters). `size` is the visual size. */
+  htmlSize?: number;
   /** @internal tight padding on prepend (used by sub-components) */
   _tightPrepend?: boolean;
 }
@@ -142,6 +170,8 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
       prepend,
       append,
       valid,
+      size: sizeProp,
+      htmlSize,
       type,
       autoComplete,
       inputMode,
@@ -153,6 +183,8 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
     ref,
   ) => {
     const config = purpose ? purposeConfig[purpose] : undefined;
+    // Default: the nearest sized Form, Field or ButtonGroup (GEO-954)
+    const size = useControlSize(sizeProp);
 
     const handleFormattedInput = React.useCallback(
       (e: InputChangeEvent) => {
@@ -172,18 +204,21 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
     // Auto-append checkmark when valid and no explicit append
     let resolvedAppend: React.ReactNode = append;
     if (valid && append === undefined) {
-      resolvedAppend = <CheckIcon className="text-success h-4 w-4" />;
+      resolvedAppend = <CheckIcon aria-hidden="true" className="text-success" />;
     }
 
     return (
       <div
         data-slot="input-group"
+        data-size={size}
         className={mergeClassName(
           cn(
             "flex items-center",
+            inputHeight[size],
             "bg-surface-base w-full rounded-[var(--sp-nested-radius,var(--radius-DEFAULT))]",
             "border-border-control border-2",
-            "h-[var(--sp-control-height)]",
+            "h-[var(--sp-input-height)]",
+            size === "lg" ? "text-base" : "text-sm",
             "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
             "hover:border-fg-muted",
             "has-[:focus-visible]:sp-focus-ring",
@@ -210,13 +245,14 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
         <BaseInput
           ref={ref}
           data-slot="input"
+          size={htmlSize}
           type={type ?? config?.type}
           autoComplete={autoComplete ?? config?.autoComplete}
           inputMode={inputMode ?? config?.inputMode}
           placeholder={placeholder ?? config?.placeholder}
           onChange={config?.format ? handleFormattedInput : onChange}
           className={cn(
-            "text-fg-default placeholder:text-fg-muted h-full w-full bg-transparent text-sm outline-none disabled:cursor-not-allowed",
+            "text-fg-default placeholder:text-fg-muted h-full w-full bg-transparent outline-none disabled:cursor-not-allowed",
             resolvedPrepend ? "pl-1" : "pl-3",
             resolvedAppend ? "pr-1" : "pr-3",
           )}
@@ -258,7 +294,10 @@ function PhoneCodeSelect({
     return (
       <span
         data-slot="input-phone-code"
-        className="text-fg-default inline-flex h-[calc(var(--sp-control-height)-8px)] shrink-0 items-center px-2.5 text-sm"
+        className={cn(
+          "text-fg-default inline-flex shrink-0 items-center px-2.5",
+          inputInnerControlClasses,
+        )}
       >
         ({countries[0].code})
       </span>
@@ -278,12 +317,16 @@ function PhoneCodeSelect({
           aria-label="Country code"
           disabled={disabled}
           className={cn(
-            "inline-flex h-[calc(var(--sp-control-height)-8px)] shrink-0 cursor-pointer items-center rounded-[calc(var(--radius-DEFAULT)-4px)] px-2.5",
-            "text-fg-default text-sm",
+            "inline-flex shrink-0 cursor-pointer items-center px-2.5",
+            inputInnerControlClasses,
+            "text-fg-default",
             "transition-colors duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-            "hover:bg-[var(--sp-state-hover)]",
+            // Keyed to Base UI's data-disabled, which is also set when a Field.Root or
+            // <fieldset> disables it; the `disabled` prop alone missed those. No hover, a
+            // not-allowed cursor, and pointer events kept so the cursor shows (as Button).
+            "not-data-[disabled]:hover:bg-[var(--sp-state-hover)]",
+            "data-[disabled]:cursor-not-allowed",
             "focus-visible:sp-focus-ring",
-            disabled && "pointer-events-none cursor-not-allowed",
           )}
         >
           ({value})
@@ -563,7 +606,10 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
             icon={visible ? <EyeSlashIcon /> : <EyeIcon />}
             srOnly={visible ? "Hide password" : "Show password"}
             onClick={() => setVisible((v) => !v)}
-            className="h-[calc(var(--sp-control-height)-8px)] w-[calc(var(--sp-control-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+            className={cn(
+              inputInnerControlClasses,
+              "w-[max(1.5rem,calc(var(--sp-input-height)-8px))]",
+            )}
           />
         }
         className="sm:max-w-72"
