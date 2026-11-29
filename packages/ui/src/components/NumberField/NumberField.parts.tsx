@@ -11,6 +11,8 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
+import { useFormResetKey } from "../../lib/use-form-reset";
 import { Spinner } from "../Spinner/Spinner";
 
 /* ============================================================
@@ -97,10 +99,15 @@ const Root = React.forwardRef<HTMLDivElement, NumberFieldRootProps>(
       () => ({ size, controls, valid, warning, loading, selectOnFocus }),
       [size, controls, valid, warning, loading, selectOnFocus],
     );
+    // GEO-979: remount on a form reset, so the control returns to its default (Base UI keeps
+    // its value in state, which a native reset doesn't touch).
+    const [resetKey, setResetElement] = useFormResetKey<HTMLDivElement>({ form: props.form });
+    const mergedRef = React.useMemo(() => mergeRefs(ref, setResetElement), [ref, setResetElement]);
     return (
       <NumberFieldContext.Provider value={ctx}>
         <BaseNumberField.Root
-          ref={ref}
+          key={resetKey}
+          ref={mergedRef}
           data-slot="number-field"
           data-size={size}
           className={mergeClassName(cn("flex w-full flex-col gap-1.5", heightVar[size]), className)}

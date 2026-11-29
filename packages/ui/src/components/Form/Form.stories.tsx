@@ -6,6 +6,13 @@ import { Fieldset } from "../Fieldset/Fieldset";
 import { Input } from "../Input/Input";
 import { Textarea } from "../Textarea/Textarea";
 import { RadioGroup } from "../RadioGroup/RadioGroup";
+import { Checkbox } from "../Checkbox/Checkbox";
+import { Switch } from "../Switch/Switch";
+import { NumberField } from "../NumberField/NumberField";
+import { CheckboxGroup } from "../CheckboxGroup/CheckboxGroup";
+import { Slider } from "../Slider/Slider";
+import { Toggle } from "../Toggle/Toggle";
+import { ToggleGroup } from "../ToggleGroup/ToggleGroup";
 import { Button } from "../Button/Button";
 import { ButtonGroup } from "../ButtonGroup/ButtonGroup";
 import { DescriptionList } from "../DescriptionList/DescriptionList";
@@ -440,6 +447,103 @@ export const Orientation: Story = {
         </div>
       ))}
     </div>
+  ),
+};
+
+/**
+ * Reset returns every control to its default (GEO-979): text inputs natively; Checkbox,
+ * Switch, RadioGroup, NumberField, CheckboxGroup, Slider, and a named Toggle and ToggleGroup by
+ * remounting after the form resets (their value lives in React state). Focus stays where it
+ * was. Change everything, then press Reset. React 19 does the same reset after a successful
+ * `action`.
+ */
+export const Reset: Story = {
+  render: () => (
+    <Frame>
+      <Form.Root aria-label="Preferences" onFormSubmit={() => {}} errorSummary={false}>
+        <Field.Root name="name">
+          <Field.Label>Display name</Field.Label>
+          <Input defaultValue="Sarah" />
+        </Field.Root>
+        <Field.Root name="plan">
+          <Field.Label>Plan</Field.Label>
+          <RadioGroup.Root defaultValue="solo">
+            {[
+              ["solo", "Solo"],
+              ["duo", "Duo"],
+            ].map(([value, label]) => (
+              <Field.Item key={value}>
+                <Field.Group direction="row">
+                  <RadioGroup.Item value={value} aria-label={label} />
+                  <Field.Label className="cursor-pointer font-normal">{label}</Field.Label>
+                </Field.Group>
+              </Field.Item>
+            ))}
+          </RadioGroup.Root>
+        </Field.Root>
+        <Field.Root name="seats">
+          <Field.Label>Seats</Field.Label>
+          <NumberField.Root defaultValue={3} min={1}>
+            <NumberField.Group>
+              <NumberField.Input />
+            </NumberField.Group>
+          </NumberField.Root>
+        </Field.Root>
+        <Field.Root name="alerts">
+          <Field.Group direction="row">
+            <Switch.Root defaultChecked aria-label="Email alerts" />
+            <Field.Label className="font-normal">Email alerts</Field.Label>
+          </Field.Group>
+        </Field.Root>
+        <Field.Root name="terms">
+          <Field.Group direction="row">
+            <Checkbox.Root aria-label="I agree to the terms" />
+            <Field.Label className="font-normal">I agree to the terms</Field.Label>
+          </Field.Group>
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>Topics</Field.Label>
+          <CheckboxGroup.Root defaultValue={["news"]}>
+            {[
+              ["news", "News"],
+              ["events", "Events"],
+            ].map(([value, label]) => (
+              <Field.Item key={value}>
+                <Field.Group direction="row">
+                  <Checkbox.Root name="topics" value={value} aria-label={label} />
+                  <Field.Label className="cursor-pointer font-normal">{label}</Field.Label>
+                </Field.Group>
+              </Field.Item>
+            ))}
+          </CheckboxGroup.Root>
+        </Field.Root>
+        <Slider.Root name="budget" defaultValue={[200, 800]} max={1000} step={50}>
+          <Slider.Header>
+            <Slider.Label>Budget</Slider.Label>
+            <Slider.Value />
+          </Slider.Header>
+        </Slider.Root>
+        <Toggle name="compact" label="Compact layout" />
+        <Field.Root>
+          <Field.Label id="reset-align-label">Alignment</Field.Label>
+          <ToggleGroup.Root
+            aria-labelledby="reset-align-label"
+            name="align"
+            defaultValue={["left"]}
+          >
+            <Toggle value="left" label="Left" />
+            <Toggle value="center" label="Centre" />
+            <Toggle value="right" label="Right" />
+          </ToggleGroup.Root>
+        </Field.Root>
+        <ButtonGroup.Root>
+          <Form.Submit>Save</Form.Submit>
+          <Button variant="outline" type="reset">
+            Reset
+          </Button>
+        </ButtonGroup.Root>
+      </Form.Root>
+    </Frame>
   ),
 };
 

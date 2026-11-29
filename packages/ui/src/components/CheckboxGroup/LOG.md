@@ -1,5 +1,16 @@
 # CheckboxGroup — Change Log
 
+## 2026-11-28 — Returns to its default on form reset (GEO-979)
+
+After a form reset, the group kept its changed value: the boxes stayed as the user left them, and their hidden inputs went back to the states they had at mount, so the screen and FormData disagreed.
+
+- **Cause:** the group holds its checkboxes' state in React state. Base UI 1.9 has no reset handling (mui/base-ui#6206, #1346; GEO-979).
+- **Fix:** the shared `useFormResetKey` (`lib/use-form-reset`), with the key on the group root. On an uncancelled reset the group remounts, back to its `defaultValue` if uncontrolled, or re-rendered from the app's value if controlled.
+- **No double remount:** the group wraps its children in `<FormResetOwner>`, which switches off each Checkbox's own reset listener. The group's remount already remounts them. A form with a group of N checkboxes now has 1 reset listener, not N + 1.
+- **Focus** goes back to the checkbox that had it.
+- **Tests:** uncontrolled (shown state and FormData), controlled (a change made after mount survives, and FormData matches), focus on the same checkbox, and a single listener per group. All but the controlled test fail on the previous code. The listener test fails (3 instead of 1) without `FormResetOwner`.
+- **Checked in Chromium** (Form › Reset, Topics): News off and Events on, then Reset, gives News on, Events off and `topics=news` in FormData. Focus stays on Events.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `CheckboxGroup.parts.tsx` (`"use client"`, one named export per part). `CheckboxGroup.tsx` is now a server-safe entry that rebuilds the `CheckboxGroup` namespace and re-exports its types and helpers, so `<CheckboxGroup.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

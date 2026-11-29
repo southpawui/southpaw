@@ -526,3 +526,90 @@ describe("Slider", () => {
     }
   });
 });
+
+/* ----- Form reset (GEO-979) ----- */
+
+describe("Slider form reset (GEO-979)", () => {
+  const resetForm = () =>
+    act(() => {
+      (screen.getByRole("form") as HTMLFormElement).reset();
+    });
+  const formValues = (name: string) =>
+    new FormData(screen.getByRole("form") as HTMLFormElement).getAll(name);
+  const step = (thumb: HTMLInputElement, key: string) => {
+    thumb.focus();
+    fireEvent.keyDown(thumb, { key });
+  };
+
+  it("uncontrolled: returns to defaultValue, and FormData agrees", async () => {
+    render(
+      <form aria-label="F">
+        <Slider.Root name="vol" aria-label="Volume" defaultValue={20} />
+      </form>,
+    );
+    step(sliders()[0]!, "ArrowRight");
+    expect(formValues("vol")).toEqual(["21"]);
+    resetForm();
+    await waitFor(() => expect(sliders()[0]).toHaveValue("20"));
+    expect(formValues("vol")).toEqual(["20"]);
+  });
+
+  it("range: both thumbs return to their defaults", async () => {
+    render(
+      <form aria-label="F">
+        <Slider.Root name="price" aria-label="Price" defaultValue={[10, 90]} />
+      </form>,
+    );
+    step(sliders()[0]!, "ArrowRight");
+    step(sliders()[1]!, "ArrowLeft");
+    expect(formValues("price")).toEqual(["11", "89"]);
+    resetForm();
+    await waitFor(() => expect(sliders().map((s) => s.value)).toEqual(["10", "90"]));
+    expect(formValues("price")).toEqual(["10", "90"]);
+  });
+
+  it("controlled: keeps the app's value, and FormData matches it", async () => {
+    function Controlled() {
+      const [value, setValue] = React.useState(20);
+      return (
+        <form aria-label="F">
+          <Slider.Root name="vol" aria-label="Volume" value={value} onValueChange={setValue} />
+        </form>
+      );
+    }
+    render(<Controlled />);
+    step(sliders()[0]!, "ArrowRight");
+    resetForm();
+    await waitFor(() => expect(formValues("vol")).toEqual(["21"]));
+    expect(sliders()[0]).toHaveValue("21");
+  });
+
+  it("range: focus returns to the same thumb", async () => {
+    render(
+      <form aria-label="F">
+        <Slider.Root name="price" aria-label="Price" defaultValue={[10, 90]} />
+      </form>,
+    );
+    step(sliders()[1]!, "ArrowLeft");
+    expect(screen.getByRole("slider", { name: "Price, maximum" })).toHaveFocus();
+    resetForm();
+    await waitFor(() => expect(sliders()[1]).toHaveValue("90"));
+    expect(screen.getByRole("slider", { name: "Price, maximum" })).toHaveFocus();
+  });
+
+  it("editable: when the reset removes the focused handle, focus goes to one that's left", async () => {
+    render(
+      <form aria-label="F">
+        <Slider.Root name="stops" aria-label="Stops" defaultValue={[20, 80]} editable>
+          <Slider.AddHandle />
+        </Slider.Root>
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Add handle" }));
+    await waitFor(() => expect(sliders()).toHaveLength(3));
+    act(() => sliders()[2]!.focus());
+    resetForm();
+    await waitFor(() => expect(sliders()).toHaveLength(2));
+    expect(sliders()).toContain(document.activeElement);
+  });
+});

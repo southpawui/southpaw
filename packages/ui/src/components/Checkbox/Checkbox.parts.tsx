@@ -5,6 +5,8 @@ import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { Check, Minus } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
+import { useFormResetKey } from "../../lib/use-form-reset";
 
 /* ============================================================
  * Root
@@ -16,39 +18,46 @@ export interface CheckboxProps extends React.ComponentProps<typeof BaseCheckbox.
 }
 
 const Root = React.forwardRef<HTMLButtonElement, CheckboxProps>(
-  ({ className, valid, children, ...props }, ref) => (
-    <BaseCheckbox.Root
-      ref={ref}
-      data-slot="checkbox"
-      className={mergeClassName(
-        cn(
-          // Base — fixed size
-          "inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-[4px]",
-          // Border
-          "border-border-control border-2",
-          // Transition
-          "transition-[background-color,border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-          // Hover
-          "hover:border-fg-muted",
-          // Focus
-          "focus-visible:sp-focus-ring",
-          // Checked / Indeterminate — uses accent
-          "data-[checked]:border-accent data-[checked]:bg-accent",
-          "data-[indeterminate]:border-accent data-[indeterminate]:bg-accent",
-          // Invalid (from Field context)
-          "data-[invalid]:!border-danger",
-          // Valid
-          valid && "data-[checked]:!border-success data-[checked]:!bg-success",
-          // Disabled
-          "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
-        ),
-        className,
-      )}
-      {...props}
-    >
-      {children ?? <Indicator />}
-    </BaseCheckbox.Root>
-  ),
+  ({ className, valid, children, ...props }, ref) => {
+    // GEO-979: remount on a form reset, so the control returns to its default (Base UI keeps
+    // its value in state, which a native reset doesn't touch).
+    const [resetKey, setResetElement] = useFormResetKey<HTMLButtonElement>({ form: props.form });
+    const mergedRef = React.useMemo(() => mergeRefs(ref, setResetElement), [ref, setResetElement]);
+    return (
+      <BaseCheckbox.Root
+        key={resetKey}
+        ref={mergedRef}
+        data-slot="checkbox"
+        className={mergeClassName(
+          cn(
+            // Base — fixed size
+            "inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-[4px]",
+            // Border
+            "border-border-control border-2",
+            // Transition
+            "transition-[background-color,border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
+            // Hover
+            "hover:border-fg-muted",
+            // Focus
+            "focus-visible:sp-focus-ring",
+            // Checked / Indeterminate — uses accent
+            "data-[checked]:border-accent data-[checked]:bg-accent",
+            "data-[indeterminate]:border-accent data-[indeterminate]:bg-accent",
+            // Invalid (from Field context)
+            "data-[invalid]:!border-danger",
+            // Valid
+            valid && "data-[checked]:!border-success data-[checked]:!bg-success",
+            // Disabled
+            "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
+          ),
+          className,
+        )}
+        {...props}
+      >
+        {children ?? <Indicator />}
+      </BaseCheckbox.Root>
+    );
+  },
 );
 Root.displayName = "Checkbox.Root";
 

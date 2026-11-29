@@ -1,5 +1,7 @@
+import * as React from "react";
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { RadioGroup } from "./RadioGroup";
 
 describe("RadioGroup", () => {
@@ -101,5 +103,75 @@ describe("RadioGroup", () => {
       );
       expect(screen.getByRole("radio")).toHaveAttribute("data-disabled", "");
     });
+  });
+});
+
+/* ----- Form reset (GEO-979) ----- */
+
+const resetForm = () =>
+  act(() => {
+    (screen.getByRole("form") as HTMLFormElement).reset();
+  });
+const formValue = (name: string) =>
+  new FormData(screen.getByRole("form") as HTMLFormElement).get(name);
+
+describe("RadioGroup form reset (GEO-979)", () => {
+  it("uncontrolled: returns to defaultValue, and FormData agrees", async () => {
+    render(
+      <form aria-label="F">
+        <RadioGroup.Root name="plan" aria-label="Plan" defaultValue="solo">
+          <RadioGroup.Item value="solo" aria-label="Solo" />
+          <RadioGroup.Item value="duo" aria-label="Duo" />
+        </RadioGroup.Root>
+      </form>,
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Duo" }));
+    expect(formValue("plan")).toBe("duo");
+    resetForm();
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "Solo" })).toHaveAttribute("aria-checked", "true"),
+    );
+    expect(screen.getByRole("radio", { name: "Duo" })).toHaveAttribute("aria-checked", "false");
+    expect(formValue("plan")).toBe("solo");
+  });
+
+  it("controlled: keeps the app's value, and FormData matches it again", async () => {
+    function Controlled() {
+      const [value, setValue] = React.useState<unknown>("solo");
+      return (
+        <form aria-label="F">
+          <RadioGroup.Root name="plan" aria-label="Plan" value={value} onValueChange={setValue}>
+            <RadioGroup.Item value="solo" aria-label="Solo" />
+            <RadioGroup.Item value="duo" aria-label="Duo" />
+          </RadioGroup.Root>
+        </form>
+      );
+    }
+    render(<Controlled />);
+    await userEvent.click(screen.getByRole("radio", { name: "Duo" }));
+    expect(formValue("plan")).toBe("duo");
+    resetForm();
+    await waitFor(() => expect(formValue("plan")).toBe("duo"));
+    expect(screen.getByRole("radio", { name: "Duo" })).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("RadioGroup form reset keeps focus (GEO-979)", () => {
+  it("focus stays on the same item, not the one the reset checks", async () => {
+    render(
+      <form aria-label="F">
+        <RadioGroup.Root name="plan" aria-label="Plan" defaultValue="solo">
+          <RadioGroup.Item value="solo" aria-label="Solo" />
+          <RadioGroup.Item value="duo" aria-label="Duo" />
+        </RadioGroup.Root>
+      </form>,
+    );
+    await userEvent.click(screen.getByRole("radio", { name: "Duo" }));
+    expect(screen.getByRole("radio", { name: "Duo" })).toHaveFocus();
+    resetForm();
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "Solo" })).toHaveAttribute("aria-checked", "true"),
+    );
+    expect(screen.getByRole("radio", { name: "Duo" })).toHaveFocus();
   });
 });

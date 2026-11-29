@@ -1,5 +1,20 @@
 # Checkbox — Change Log
 
+## 2026-11-28 — Returns to its default on form reset (GEO-979)
+
+After a form reset, an uncontrolled Checkbox kept its ticked state while FormData no longer submitted it. A controlled one that the app (or the user) changed after mount kept showing the new value, but dropped out of FormData.
+
+- **Cause:** Base UI 1.9 keeps the value in React state behind a hidden input, and has no reset hook (no `reset` listener anywhere in its source). A form reset (`form.reset()`, `<button type="reset">`, or React 19's automatic reset after a successful `action`) reset the hidden input but not that state. Upstream: mui/base-ui#6206 and #1346, both open.
+- **Fix:** the new shared `lib/use-form-reset.ts` (`useFormResetKey`; `mergeRefs` now lives in `lib/merge-refs.ts`) listens for the enclosing form's `reset` event. If the event isn't cancelled, it bumps a `key` on the Base UI root, which remounts it.
+  - An uncontrolled control starts again from its default, like a native one.
+  - A controlled one re-renders its hidden input from the app's value.
+  - Remounting, rather than lifting the state into the wrapper, keeps Base UI in charge (for example, a Checkbox inside a CheckboxGroup gets its state from the group).
+- **Tests:** uncontrolled (shown state and FormData), controlled (shown state and FormData after a change made after mount), and a cancelled reset changes nothing. All but the cancelled-reset test fail on the previous code.
+- **Focus is kept** (found in coordinator review): the remount replaced the focused node, so focus fell to `<body>`. The worst case is React 19 resetting an `action` form after Enter submits it, which left keyboard and screen-reader users with no place in the page. Just before the remount, `useFormResetKey` now records where focus was inside the control, as a path of child indices from the root. After the remount it focuses the same node in the new tree with `preventScroll`. It never takes focus that was elsewhere. `:focus-visible` behaves as before: a ring after keyboard use, none after a click.
+  - Tests: a focused Checkbox is still focused after a reset, and focus on the Reset button stays there. The first fails without the fix.
+- **Sign-off:** with Base UI's `form` prop, a Checkbox outside its form, tied to it by id, now resets too (the same for Switch, RadioGroup, NumberField and Slider). Test added; it fails without the fix. See packages/ui/LOG.md.
+- **Checked in Chromium** (Form › Reset): ticked, then Reset, gives `aria-checked="false"`, a transparent background and no `terms` in FormData, as at load.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Checkbox.parts.tsx` (`"use client"`, one named export per part). `Checkbox.tsx` is now a server-safe entry that rebuilds the `Checkbox` namespace and re-exports its types and helpers, so `<Checkbox.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

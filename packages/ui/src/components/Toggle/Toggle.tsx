@@ -6,6 +6,8 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { Spinner } from "../Spinner/Spinner";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
+import { useFormResetKey } from "../../lib/use-form-reset";
 import { ButtonGroupContext } from "../ButtonGroup/context";
 import { ToggleGroupContext } from "../ToggleGroup/context";
 
@@ -173,6 +175,14 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
     const [uncontrolled, setUncontrolled] = React.useState(defaultPressed);
     const pressed = pressedProp ?? uncontrolled;
 
+    // GEO-979: with a `name` the toggle is a form control, so a form reset puts it back to
+    // defaultPressed (our mirror and Base UI's state, by remounting). Focus stays on it.
+    const [resetKey, setResetElement] = useFormResetKey<HTMLButtonElement>({
+      enabled: Boolean(name),
+      onReset: () => setUncontrolled(defaultPressed),
+    });
+    const mergedRef = React.useMemo(() => mergeRefs(ref, setResetElement), [ref, setResetElement]);
+
     const handlePressedChange: NonNullable<BaseToggleProps["onPressedChange"]> = (
       next,
       details,
@@ -241,7 +251,8 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
     return (
       <>
         <BaseToggle
-          ref={ref}
+          key={resetKey}
+          ref={mergedRef}
           data-slot="toggle"
           data-variant={variant}
           data-icon-only={isIconOnly ? "" : undefined}

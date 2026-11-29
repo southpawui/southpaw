@@ -5,20 +5,29 @@ import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 import { Radio as BaseRadio } from "@base-ui/react/radio";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
+import { useFormResetKey } from "../../lib/use-form-reset";
 
 /* ============================================================
  * Root
  * ============================================================ */
 
 const Root = React.forwardRef<HTMLDivElement, React.ComponentProps<typeof BaseRadioGroup>>(
-  ({ className, ...props }, ref) => (
-    <BaseRadioGroup
-      ref={ref}
-      data-slot="radio-group"
-      className={mergeClassName(cn("flex flex-col gap-[var(--sp-control-gap)]"), className)}
-      {...props}
-    />
-  ),
+  ({ className, ...props }, ref) => {
+    // GEO-979: remount on a form reset, so the control returns to its default (Base UI keeps
+    // its value in state, which a native reset doesn't touch).
+    const [resetKey, setResetElement] = useFormResetKey<HTMLDivElement>({ form: props.form });
+    const mergedRef = React.useMemo(() => mergeRefs(ref, setResetElement), [ref, setResetElement]);
+    return (
+      <BaseRadioGroup
+        key={resetKey}
+        ref={mergedRef}
+        data-slot="radio-group"
+        className={mergeClassName(cn("flex flex-col gap-[var(--sp-control-gap)]"), className)}
+        {...props}
+      />
+    );
+  },
 );
 Root.displayName = "RadioGroup.Root";
 
