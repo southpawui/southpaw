@@ -1,5 +1,13 @@
 # Field — Change Log
 
+## 2026-11-28 — `size` on Field.Root (GEO-954)
+
+- **`size` sm/md/lg** on Field.Root is the default size for the controls inside, through `lib/control-size.tsx` (`ControlSizeProvider`). The nearest sized container wins, so it beats an outer Form.Root `size`, and a ButtonGroup inside the Field beats it. A control's own `size` wins over all of them (George, sign-off: precedence a).
+- A Field without `size` passes on what's above it.
+- Only the control changes: the label, description and error keep their size (decision 5a, logged in Input's LOG).
+- Input reads it now. NumberField, Combobox, Autocomplete, OTPField, Select and Textarea adopt it in George's follow-up tickets.
+- **Verify:** OptionalFields' duplicate-id failure (Input.Phone in a Field) is fixed in Input; see Input's LOG.
+
 ## 2026-11-23 — Side labels align with a leading description (GEO-935 review)
 
 In a horizontal Field whose Field.Content starts with a description, the label now aligns with the description's first line (`mt-0`) instead of centring on the input (`mt-2.5`). GOV.UK, Carbon and Spectrum align side labels to the top of the control column.
@@ -19,6 +27,7 @@ Small, separate changes for Form. Since the GEO-972 restack they live in `Field.
   - Our wrapper always passed its own children (icon plus text), which replaced Base UI's default children: the field's `validate` message, or a Form `errors` message.
   - With no `children` and no `errors`, it now uses Base UI's `render` function and wraps the default message in the same icon and "Error:" layout. Several messages become a list.
   - Covered by Form's tests: the server error shows inline, and the schema issue shows inline.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Field.parts.tsx` (`"use client"`, one named export per part). `Field.tsx` is now a server-safe entry that rebuilds the `Field` namespace and re-exports its types and helpers, so `<Field.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.
