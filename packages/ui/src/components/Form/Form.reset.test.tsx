@@ -101,7 +101,7 @@ describe("native reset restores each control's default", () => {
     );
   });
 
-  it.fails("NumberField (gap: keeps its changed value)", async () => {
+  it("NumberField", async () => {
     inForm(
       <NumberField.Root name="n" defaultValue={3}>
         <NumberField.Input aria-label="N" />
@@ -111,7 +111,8 @@ describe("native reset restores each control's default", () => {
     await userEvent.clear(input);
     await userEvent.type(input, "9");
     await userEvent.tab();
+    expect(input).toHaveValue("9");
     reset();
-    expect(input).toHaveValue("3");
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "N" })).toHaveValue("3"));
   });
 });

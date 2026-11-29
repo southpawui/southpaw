@@ -1,5 +1,19 @@
 # NumberField — Change Log
 
+## 2026-11-28 — Returns to its default on form reset (GEO-979)
+
+After a form reset, an uncontrolled NumberField kept its typed value.
+
+- **Cause:** Base UI 1.9 keeps the value in React state behind a hidden input, and has no reset hook (no `reset` listener anywhere in its source). A form reset (`form.reset()`, `<button type="reset">`, or React 19's automatic reset after a successful `action`) reset the hidden input but not that state. Upstream: mui/base-ui#6206 and #1346, both open.
+- **Fix:** the new shared `lib/use-form-reset.ts` (`useFormResetKey`; `mergeRefs` now lives in `lib/merge-refs.ts`) listens for the enclosing form's `reset` event. If the event isn't cancelled, it bumps a `key` on the Base UI root, which remounts it.
+  - An uncontrolled control starts again from its default, like a native one.
+  - A controlled one re-renders its hidden input from the app's value.
+  - Remounting, rather than lifting the state into the wrapper, keeps Base UI in charge (for example, a Checkbox inside a CheckboxGroup gets its state from the group).
+- **Tests:** uncontrolled (fails on the previous code) and controlled. The controlled case already stayed in sync before this fix, because Base UI keeps the hidden input's value updated. The test stays as a guard.
+- **Focus is kept** (found in coordinator review): the remount replaced the focused node, so focus fell to `<body>`. The worst case is React 19 resetting an `action` form after Enter submits it, which left keyboard and screen-reader users with no place in the page. Just before the remount, `useFormResetKey` now records where focus was inside the control, as a path of child indices from the root. After the remount it focuses the same node in the new tree with `preventScroll`. It never takes focus that was elsewhere. `:focus-visible` behaves as before: a ring after keyboard use, none after a click.
+  - Focus goes back to the input. Tests: a reset straight after typing, and (in `Form.reset.test`) Enter submits an action form, it resets, and the input still has focus. Both fail without the fix.
+- **Checked in Chromium** (Form › Reset): 7, then Reset, gives 3 shown and `seats=3` in FormData.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `NumberField.parts.tsx` (`"use client"`, one named export per part). `NumberField.tsx` is now a server-safe entry that rebuilds the `NumberField` namespace and re-exports its types and helpers, so `<NumberField.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

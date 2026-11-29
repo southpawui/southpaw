@@ -1,4 +1,5 @@
-import { act, render, screen, within } from "@testing-library/react";
+import * as React from "react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NumberField, type NumberFieldRootProps, type NumberFieldGroupProps } from "./NumberField";
 import { Field } from "../Field/Field";
@@ -413,5 +414,75 @@ describe("NumberField", () => {
         "flex",
       );
     });
+  });
+});
+
+/* ----- Form reset (GEO-979) ----- */
+
+const resetForm = () =>
+  act(() => {
+    (screen.getByRole("form") as HTMLFormElement).reset();
+  });
+const formValue = (name: string) =>
+  new FormData(screen.getByRole("form") as HTMLFormElement).get(name);
+
+describe("NumberField form reset (GEO-979)", () => {
+  it("uncontrolled: returns to defaultValue, and FormData agrees", async () => {
+    render(
+      <form aria-label="F">
+        <NumberField.Root name="qty" defaultValue={3}>
+          <NumberField.Input aria-label="Quantity" />
+        </NumberField.Root>
+      </form>,
+    );
+    const input = screen.getByRole("textbox", { name: "Quantity" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "9");
+    await userEvent.tab();
+    expect(formValue("qty")).toBe("9");
+    resetForm();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Quantity" })).toHaveValue("3"));
+    expect(formValue("qty")).toBe("3");
+  });
+
+  it("controlled: keeps the app's value, and FormData matches it again", async () => {
+    function Controlled() {
+      const [value, setValue] = React.useState<number | null>(7);
+      return (
+        <form aria-label="F">
+          <NumberField.Root name="qty" value={value} onValueChange={setValue}>
+            <NumberField.Input aria-label="Quantity" />
+          </NumberField.Root>
+        </form>
+      );
+    }
+    render(<Controlled />);
+    const input = screen.getByRole("textbox", { name: "Quantity" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "9");
+    await userEvent.tab();
+    expect(formValue("qty")).toBe("9");
+    resetForm();
+    await waitFor(() => expect(formValue("qty")).toBe("9"));
+    expect(screen.getByRole("textbox", { name: "Quantity" })).toHaveValue("9");
+  });
+});
+
+describe("NumberField form reset keeps focus (GEO-979)", () => {
+  it("a focused input is still focused after the remount", async () => {
+    render(
+      <form aria-label="F">
+        <NumberField.Root name="qty" defaultValue={3}>
+          <NumberField.Input aria-label="Quantity" />
+        </NumberField.Root>
+      </form>,
+    );
+    const input = screen.getByRole("textbox", { name: "Quantity" });
+    await userEvent.clear(input);
+    await userEvent.type(input, "9");
+    expect(input).toHaveFocus();
+    resetForm();
+    await waitFor(() => expect(screen.getByRole("textbox", { name: "Quantity" })).toHaveValue("3"));
+    expect(screen.getByRole("textbox", { name: "Quantity" })).toHaveFocus();
   });
 });
