@@ -1,5 +1,19 @@
 # RadioGroup — Change Log
 
+## 2026-11-28 — Returns to its default on form reset (GEO-979)
+
+The same bug and fix as Checkbox. The key is on RadioGroup.Root, so the items remount with it.
+
+- **Cause:** Base UI 1.9 keeps the value in React state behind a hidden input, and has no reset hook (no `reset` listener anywhere in its source). A form reset (`form.reset()`, `<button type="reset">`, or React 19's automatic reset after a successful `action`) reset the hidden input but not that state. Upstream: mui/base-ui#6206 and #1346, both open.
+- **Fix:** the new shared `lib/use-form-reset.ts` (`useFormResetKey`; `mergeRefs` now lives in `lib/merge-refs.ts`) listens for the enclosing form's `reset` event. If the event isn't cancelled, it bumps a `key` on the Base UI root, which remounts it.
+  - An uncontrolled control starts again from its default, like a native one.
+  - A controlled one re-renders its hidden input from the app's value.
+  - Remounting, rather than lifting the state into the wrapper, keeps Base UI in charge (for example, a Checkbox inside a CheckboxGroup gets its state from the group).
+- **Tests:** uncontrolled and controlled (a change after mount). Both fail on the previous code.
+- **Focus is kept** (found in coordinator review): the remount replaced the focused node, so focus fell to `<body>`. The worst case is React 19 resetting an `action` form after Enter submits it, which left keyboard and screen-reader users with no place in the page. Just before the remount, `useFormResetKey` now records where focus was inside the control, as a path of child indices from the root. After the remount it focuses the same node in the new tree with `preventScroll`. It never takes focus that was elsewhere. `:focus-visible` behaves as before: a ring after keyboard use, none after a click.
+  - Focus stays on the same item, not on the one the reset checks: focus on Duo, reset to Solo, and focus is still on Duo. Test added; it fails without the fix.
+- **Checked in Chromium** (Form › Reset): Duo, then Reset, gives Solo checked and `plan=solo` in FormData.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `RadioGroup.parts.tsx` (`"use client"`, one named export per part). `RadioGroup.tsx` is now a server-safe entry that rebuilds the `RadioGroup` namespace and re-exports its types and helpers, so `<RadioGroup.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

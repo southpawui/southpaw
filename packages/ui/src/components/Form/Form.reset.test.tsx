@@ -86,7 +86,7 @@ describe("native reset restores each control's default", () => {
     );
   });
 
-  it.fails("RadioGroup (gap: keeps its changed value)", async () => {
+  it("RadioGroup", async () => {
     inForm(
       <RadioGroup.Root aria-label="R" name="r" defaultValue="a">
         <RadioGroup.Item value="a" aria-label="A" />
@@ -94,8 +94,11 @@ describe("native reset restores each control's default", () => {
       </RadioGroup.Root>,
     );
     await userEvent.click(screen.getByRole("radio", { name: "B" }));
+    expect(screen.getByRole("radio", { name: "A" })).toHaveAttribute("aria-checked", "false");
     reset();
-    expect(screen.getByRole("radio", { name: "A" })).toHaveAttribute("aria-checked", "true");
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "A" })).toHaveAttribute("aria-checked", "true"),
+    );
   });
 
   it.fails("NumberField (gap: keeps its changed value)", async () => {
