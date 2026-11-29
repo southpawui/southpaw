@@ -75,12 +75,15 @@ describe("native reset restores each control's default", () => {
     );
   });
 
-  it.fails("Switch (gap: keeps its changed value)", async () => {
+  it("Switch", async () => {
     inForm(<Switch.Root aria-label="S" name="s" defaultChecked />);
     const sw = screen.getByRole("switch", { name: "S" });
     await userEvent.click(sw);
+    expect(sw).toHaveAttribute("aria-checked", "false");
     reset();
-    expect(sw).toHaveAttribute("aria-checked", "true");
+    await waitFor(() =>
+      expect(screen.getByRole("switch", { name: "S" })).toHaveAttribute("aria-checked", "true"),
+    );
   });
 
   it.fails("RadioGroup (gap: keeps its changed value)", async () => {

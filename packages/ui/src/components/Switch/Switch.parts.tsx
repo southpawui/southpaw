@@ -4,6 +4,8 @@ import * as React from "react";
 import { Switch as BaseSwitch } from "@base-ui/react/switch";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
+import { useFormResetKey } from "../../lib/use-form-reset";
 
 /* ============================================================
  * Root
@@ -28,10 +30,15 @@ const Root = React.forwardRef<HTMLButtonElement, SwitchProps>(
     ref,
   ) => {
     const hasLabels = !!(onLabel || offLabel);
+    // GEO-979: remount on a form reset, so the control returns to its default (Base UI keeps
+    // its value in state, which a native reset doesn't touch).
+    const [resetKey, setResetElement] = useFormResetKey<HTMLButtonElement>({ form: props.form });
+    const mergedRef = React.useMemo(() => mergeRefs(ref, setResetElement), [ref, setResetElement]);
 
     return (
       <BaseSwitch.Root
-        ref={ref}
+        key={resetKey}
+        ref={mergedRef}
         data-slot="switch"
         className={mergeClassName(
           cn(
