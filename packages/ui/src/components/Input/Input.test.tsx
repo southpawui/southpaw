@@ -194,3 +194,26 @@ describe("Input.Phone", () => {
     expect(screen.getByLabelText("Phone")).toBeDisabled();
   });
 });
+
+/* ============================================================
+ * Input.Phone in a Field: one id per control (GEO-954)
+ * ============================================================ */
+describe("Input.Phone in a Field", () => {
+  it("the code picker and the number input have different ids; the label names the number", async () => {
+    const { Field } = await import("../Field/Field");
+    render(
+      <Field.Root>
+        <Field.Label>Phone</Field.Label>
+        <Input.Phone />
+        <Field.Description>We only call about your order.</Field.Description>
+      </Field.Root>,
+    );
+    const number = screen.getByRole("textbox", { name: "Phone" });
+    const code = screen.getByRole("combobox", { name: "Country code" });
+    expect(code.id).toBeTruthy();
+    expect(code.id).not.toBe(number.id);
+    expect(screen.getByText("Phone").closest("label")).toHaveAttribute("for", number.id);
+    // The number keeps the Field's description
+    expect(number.getAttribute("aria-describedby")).toBeTruthy();
+  });
+});

@@ -1,5 +1,12 @@
 # Input — Change Log
 
+## 2026-11-28 — Input.Phone in a Field: the code picker gets its own id (GEO-954)
+
+- **Problem.** Inside a Field.Root, the country-code Select and the number input both took the Field's control id, so the page had a duplicate id. This was the known Base UI limitation and the TODO in PhoneCodeSelect.
+- **Fix.** The Select now sits in its own Base UI `LabelableProvider` (`@base-ui/react/internals/labelable-provider`, a public export path). It gets its own id, and the Field label stays on the number input.
+- **Verify.** `pnpm verify` was failing on this in Input Purpose and Restrictions and in Field OptionalFields. It now passes.
+- **Test.** "the code picker and the number input have different ids; the label names the number". It fails without the provider.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Input.parts.tsx` (`"use client"`, one named export per part). `Input.tsx` is now a server-safe entry that rebuilds the `Input` namespace and re-exports its types and helpers, so `<Input.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

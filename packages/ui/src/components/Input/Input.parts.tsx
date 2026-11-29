@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Input as BaseInput } from "@base-ui/react/input";
 import { Select as BaseSelect } from "@base-ui/react/select";
+import { LabelableProvider } from "@base-ui/react/internals/labelable-provider";
 import {
   EnvelopeSimpleIcon,
   MagnifyingGlassIcon,
@@ -249,10 +250,10 @@ function PhoneCodeSelect({
   countries: CountryCode[];
   disabled?: boolean;
 }) {
-  // Note: Base UI Field context propagates IDs to nested controls, causing
-  // duplicate IDs when a Select is inside a Field. This is a known Base UI
-  // limitation — the Select trigger inherits the Field's control ID.
-  // TODO: Report to Base UI or find a context-breaking workaround.
+  // The code picker is a second labelable control inside the Field. Base UI gives every control
+  // in a Field the Field's control id, so the trigger and the number input shared one id and the
+  // label pointed at both. Its own LabelableProvider gives the Select its own id, and the Field
+  // label stays on the number input (GEO-954; the old TODO here).
   if (countries.length === 1) {
     return (
       <span
@@ -264,59 +265,61 @@ function PhoneCodeSelect({
     );
   }
   return (
-    <BaseSelect.Root
-      value={value}
-      onValueChange={(code) => {
-        if (code != null) onChange(code);
-      }}
-      disabled={disabled}
-    >
-      <BaseSelect.Trigger
-        data-slot="input-phone-code"
-        aria-label="Country code"
+    <LabelableProvider>
+      <BaseSelect.Root
+        value={value}
+        onValueChange={(code) => {
+          if (code != null) onChange(code);
+        }}
         disabled={disabled}
-        className={cn(
-          "inline-flex h-[calc(var(--sp-control-height)-8px)] shrink-0 cursor-pointer items-center rounded-[calc(var(--radius-DEFAULT)-4px)] px-2.5",
-          "text-fg-default text-sm",
-          "transition-colors duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-          "hover:bg-[var(--sp-state-hover)]",
-          "focus-visible:sp-focus-ring",
-          disabled && "pointer-events-none cursor-not-allowed",
-        )}
       >
-        ({value})
-      </BaseSelect.Trigger>
-      <BaseSelect.Portal>
-        <BaseSelect.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-50">
-          <BaseSelect.Popup
-            className={cn(
-              "bg-surface-overlay max-h-60 w-64 overflow-y-auto rounded-[var(--radius-DEFAULT)] p-1 shadow-lg",
-              "border-border-default border",
-            )}
-          >
-            <BaseSelect.List>
-              {countries.map((c) => (
-                <BaseSelect.Item
-                  key={`${c.country}-${c.code}`}
-                  value={c.code}
-                  className={cn(
-                    "text-fg-default relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 pl-7 text-sm outline-none",
-                    "data-[highlighted]:bg-[var(--sp-state-hover)]",
-                  )}
-                >
-                  <BaseSelect.ItemIndicator className="text-accent absolute left-2 flex h-4 w-4 items-center justify-center">
-                    <CheckIcon className="h-3 w-3" />
-                  </BaseSelect.ItemIndicator>
-                  <BaseSelect.ItemText>
-                    {c.flag} {c.name} ({c.code})
-                  </BaseSelect.ItemText>
-                </BaseSelect.Item>
-              ))}
-            </BaseSelect.List>
-          </BaseSelect.Popup>
-        </BaseSelect.Positioner>
-      </BaseSelect.Portal>
-    </BaseSelect.Root>
+        <BaseSelect.Trigger
+          data-slot="input-phone-code"
+          aria-label="Country code"
+          disabled={disabled}
+          className={cn(
+            "inline-flex h-[calc(var(--sp-control-height)-8px)] shrink-0 cursor-pointer items-center rounded-[calc(var(--radius-DEFAULT)-4px)] px-2.5",
+            "text-fg-default text-sm",
+            "transition-colors duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
+            "hover:bg-[var(--sp-state-hover)]",
+            "focus-visible:sp-focus-ring",
+            disabled && "pointer-events-none cursor-not-allowed",
+          )}
+        >
+          ({value})
+        </BaseSelect.Trigger>
+        <BaseSelect.Portal>
+          <BaseSelect.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-50">
+            <BaseSelect.Popup
+              className={cn(
+                "bg-surface-overlay max-h-60 w-64 overflow-y-auto rounded-[var(--radius-DEFAULT)] p-1 shadow-lg",
+                "border-border-default border",
+              )}
+            >
+              <BaseSelect.List>
+                {countries.map((c) => (
+                  <BaseSelect.Item
+                    key={`${c.country}-${c.code}`}
+                    value={c.code}
+                    className={cn(
+                      "text-fg-default relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 pl-7 text-sm outline-none",
+                      "data-[highlighted]:bg-[var(--sp-state-hover)]",
+                    )}
+                  >
+                    <BaseSelect.ItemIndicator className="text-accent absolute left-2 flex h-4 w-4 items-center justify-center">
+                      <CheckIcon className="h-3 w-3" />
+                    </BaseSelect.ItemIndicator>
+                    <BaseSelect.ItemText>
+                      {c.flag} {c.name} ({c.code})
+                    </BaseSelect.ItemText>
+                  </BaseSelect.Item>
+                ))}
+              </BaseSelect.List>
+            </BaseSelect.Popup>
+          </BaseSelect.Positioner>
+        </BaseSelect.Portal>
+      </BaseSelect.Root>
+    </LabelableProvider>
   );
 }
 
