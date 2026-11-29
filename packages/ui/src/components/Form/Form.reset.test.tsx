@@ -1,6 +1,6 @@
 import * as React from "react";
 import { describe, it, expect } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Form } from "./Form";
 import { Field } from "../Field/Field";
@@ -63,13 +63,16 @@ describe("native reset restores each control's default", () => {
     expect(box).toHaveValue("start");
   });
 
-  it.fails("Checkbox (gap: keeps its changed value)", async () => {
+  it("Checkbox", async () => {
     inForm(<Checkbox.Root aria-label="C" name="c" defaultChecked />);
     const box = screen.getByRole("checkbox", { name: "C" });
     await userEvent.click(box);
     expect(box).toHaveAttribute("aria-checked", "false");
     reset();
-    expect(box).toHaveAttribute("aria-checked", "true");
+    // The control remounts just after the reset: query it again
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: "C" })).toHaveAttribute("aria-checked", "true"),
+    );
   });
 
   it.fails("Switch (gap: keeps its changed value)", async () => {
