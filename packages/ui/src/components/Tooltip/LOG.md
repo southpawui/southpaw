@@ -1,5 +1,9 @@
 # Tooltip — Change Log
 
+## 2026-11-28 — Shared `mergeRefs` (GEO-979)
+
+- The Trigger's private `mergeRefs` moved to `lib/merge-refs.ts`, unchanged, so Tooltip and the form-reset fix (Checkbox, Switch, RadioGroup, NumberField) share one copy. Behaviour is unchanged; tests and `pnpm verify tooltip` pass. At sign-off it gained React 19 ref-cleanup support (see packages/ui/LOG.md, GEO-979), which Tooltip's private copy didn't have.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Tooltip.parts.tsx` (`"use client"`, one named export per part). `Tooltip.tsx` is now a server-safe entry that rebuilds the `Tooltip` namespace and re-exports its types and helpers, so `<Tooltip.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

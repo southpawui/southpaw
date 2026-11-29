@@ -6,6 +6,7 @@ import { CheckCircleIcon, InfoIcon, WarningCircleIcon } from "@phosphor-icons/re
 import { cn } from "../../lib/cn";
 import { Kbd } from "../Kbd/Kbd";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
 
 /* ============================================================
  * Defaults
@@ -234,15 +235,6 @@ Root.displayName = "Tooltip.Root";
  * Trigger — unstyled (consumer renders a Button via `render`)
  * Adds ARIA wiring + touch long-press.
  * ============================================================ */
-
-function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
-  return (node: T | null) => {
-    for (const ref of refs) {
-      if (typeof ref === "function") ref(node);
-      else if (ref) (ref as React.MutableRefObject<T | null>).current = node;
-    }
-  };
-}
 
 type TriggerProps = React.ComponentProps<typeof BaseTooltip.Trigger>;
 type TriggerTouchEvent = Parameters<NonNullable<TriggerProps["onTouchStart"]>>[0];
