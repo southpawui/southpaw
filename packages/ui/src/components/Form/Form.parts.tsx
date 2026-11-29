@@ -15,6 +15,7 @@ import {
 } from "../ErrorSummary/ErrorSummary.parts";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { ControlSizeProvider, type ControlSize } from "../../lib/control-size";
 import {
   FormFieldContext,
   FormSummaryRegistryContext,
@@ -149,6 +150,12 @@ export interface FormRootProps extends Omit<
   labelWidth?: string;
   /** Disable every control (a fieldset cascade). */
   disabled?: boolean;
+  /**
+   * Default size for every control inside (GEO-954; Ant `Form size`, Spectrum `<Form size>`).
+   * A nearer sized container (Field.Root, ButtonGroup) or the control's own `size` wins.
+   * Labels and messages don't scale.
+   */
+  size?: ControlSize;
   /** Ask before leaving the page while any field has unsaved changes (`beforeunload`). */
   warnOnUnsavedChanges?: boolean;
   /** Reshape the values before `schema` and `onFormSubmit` (trim, convert, rename). */
@@ -172,6 +179,7 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
       orientation = "vertical",
       labelWidth,
       disabled,
+      size,
       warnOnUnsavedChanges = false,
       transformValues,
       schema,
@@ -402,7 +410,7 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
           <BaseFieldset.Root disabled={disabled} data-slot="form-fieldset" className="contents">
             <FormSummaryRegistryContext.Provider value={register}>
               <FormFieldContext.Provider value={fieldDefaults}>
-                {children}
+                <ControlSizeProvider size={size}>{children}</ControlSizeProvider>
               </FormFieldContext.Provider>
             </FormSummaryRegistryContext.Provider>
           </BaseFieldset.Root>

@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { Input } from "./Input";
 import { Kbd } from "../Kbd/Kbd";
@@ -26,15 +27,109 @@ export default meta;
 type Story = StoryObj<typeof Input>;
 
 /* ---- Shared set of inputs for consistent demos ---- */
-function InputSet(props?: Record<string, unknown>) {
+function InputSet({
+  labelSuffix = "",
+  ...props
+}: { labelSuffix?: string } & Record<string, unknown> = {}) {
   return (
     <div className="flex flex-col gap-3">
-      <Input placeholder="Default" aria-label="Default" {...props} />
-      <Input.Phone aria-label="Phone number" {...props} />
-      <Input.Card aria-label="Card number" {...props} />
-      <Input.Password aria-label="Password" {...props} />
-      <Input purpose="currency" prepend="£" aria-label="Price" {...props} />
+      <Input placeholder="Default" aria-label={`Default${labelSuffix}`} {...props} />
+      <Input.Phone aria-label={`Phone number${labelSuffix}`} {...props} />
+      <Input.Card aria-label={`Card number${labelSuffix}`} {...props} />
+      <Input.Password aria-label={`Password${labelSuffix}`} {...props} />
+      <Input purpose="currency" prepend="£" aria-label={`Price${labelSuffix}`} {...props} />
     </div>
+  );
+}
+
+/* ---- Every variant × every state × every size (States, Themes) ---- */
+const SIZES = ["sm", "md", "lg"] as const;
+const STATES = ["default", "valid", "error", "disabled"] as const;
+type State = (typeof STATES)[number];
+
+const VARIANTS: {
+  label: string;
+  render: (p: { size: (typeof SIZES)[number]; state: State }) => React.ReactNode;
+}[] = [
+  {
+    label: "Email",
+    render: ({ size, state }) => (
+      <Input
+        size={size}
+        purpose="email"
+        valid={state === "valid"}
+        defaultValue={
+          state === "default" ? undefined : state === "error" ? "george@" : "george@example.com"
+        }
+      />
+    ),
+  },
+  {
+    label: "Price",
+    render: ({ size, state }) => (
+      <Input
+        size={size}
+        purpose="currency"
+        prepend="£"
+        valid={state === "valid"}
+        defaultValue={state === "default" ? undefined : "12.50"}
+      />
+    ),
+  },
+  {
+    label: "Phone",
+    render: ({ size, state }) => (
+      <Input.Phone
+        size={size}
+        valid={state === "valid"}
+        defaultValue={state === "default" ? undefined : "07911 123456"}
+      />
+    ),
+  },
+  {
+    label: "Card number",
+    render: ({ size, state }) => (
+      <Input.Card
+        size={size}
+        valid={state === "valid"}
+        defaultValue={state === "default" ? undefined : "4242 4242 4242 4242"}
+      />
+    ),
+  },
+  {
+    label: "Password",
+    render: ({ size, state }) => (
+      <Input.Password
+        size={size}
+        valid={state === "valid"}
+        defaultValue={state === "default" ? undefined : "Str0ngP@ss!"}
+      />
+    ),
+  },
+];
+
+/** One state: a column per size, every variant in each. */
+function StateBySize({ state, prefix = "" }: { state: State; prefix?: string }) {
+  return (
+    <section aria-label={`${prefix}${state}`}>
+      <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">{state}</p>
+      <ul className="grid gap-6 lg:grid-cols-3">
+        {SIZES.map((size) => (
+          <li key={size} className="flex min-w-0 flex-col gap-3">
+            <p className="text-fg-muted text-xs">size=&quot;{size}&quot;</p>
+            {VARIANTS.map((v) => (
+              <Field.Root key={v.label} invalid={state === "error"} disabled={state === "disabled"}>
+                <Field.Label>{v.label}</Field.Label>
+                {v.render({ size, state })}
+                {state === "error" && (
+                  <Field.Error>Check your {v.label.toLowerCase()}.</Field.Error>
+                )}
+              </Field.Root>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -142,7 +237,7 @@ export const Purpose: Story = {
                   variant="ghost"
                   icon={<XIcon />}
                   srOnly="Clear"
-                  className="h-[calc(var(--sp-control-height)-8px)] w-[calc(var(--sp-control-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+                  className="h-[calc(var(--sp-input-height)-8px)] w-[calc(var(--sp-input-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
                 />
               }
             />
@@ -183,31 +278,55 @@ export const Restrictions: Story = {
 export const States: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Default</p>
-        <InputSet />
-      </div>
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Disabled</p>
-        <InputSet disabled />
-      </div>
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Valid</p>
-        <div className="flex flex-col gap-3">
-          <Input purpose="email" defaultValue="george@example.com" valid aria-label="Email" />
-          <Input purpose="url" defaultValue="southpawui.com" valid aria-label="Website" />
-          <Input.Password defaultValue="Str0ngP@ss!" valid aria-label="Password" />
-        </div>
-      </div>
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Error</p>
-        <Field.Root invalid>
-          <Field.Label>Email</Field.Label>
-          <Input purpose="email" defaultValue="not-an-email" />
-          <Field.Error>Please enter a valid email address.</Field.Error>
-        </Field.Root>
-      </div>
+      {STATES.map((state) => (
+        <StateBySize key={state} state={state} />
+      ))}
     </div>
+  ),
+};
+
+/* ============================================================
+ * SIZES (GEO-954)
+ * ============================================================ */
+
+export const Sizes: Story = {
+  render: () => (
+    <ul className="flex flex-col gap-8 sm:max-w-lg">
+      {SIZES.map((size) => (
+        <li key={size} className="flex flex-col gap-3">
+          <p className="text-fg-muted text-xs font-medium uppercase tracking-wide">
+            size=&quot;{size}&quot;
+          </p>
+          <Input
+            size={size}
+            prepend={<MagnifyingGlassIcon />}
+            placeholder="Search…"
+            aria-label={`Search ${size}`}
+          />
+          <Input
+            size={size}
+            prepend="https://"
+            append=".com"
+            placeholder="domain"
+            aria-label={`Domain ${size}`}
+          />
+          <Input
+            size={size}
+            prepend={<MagnifyingGlassIcon />}
+            append={
+              <Button
+                label="Search"
+                className="h-[calc(var(--sp-input-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+              />
+            }
+            placeholder="With a button addon"
+            aria-label={`Search with button ${size}`}
+          />
+          <Input.Password size={size} aria-label={`Password ${size}`} />
+          <Input.Phone size={size} aria-label={`Phone ${size}`} />
+        </li>
+      ))}
+    </ul>
   ),
 };
 
@@ -224,7 +343,14 @@ export const Density: Story = {
           <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
             {density}
           </p>
-          <InputSet />
+          <ul className="grid gap-6 lg:grid-cols-3">
+            {SIZES.map((size) => (
+              <li key={size} className="flex min-w-0 flex-col gap-2">
+                <p className="text-fg-muted text-xs">size=&quot;{size}&quot;</p>
+                <InputSet size={size} labelSuffix={` ${density} ${size}`} />
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
     </div>
@@ -241,35 +367,10 @@ export const Themes: Story = {
       {(["light", "dark", "high-contrast"] as const).map((theme) => (
         <div key={theme} data-theme={theme} className="bg-surface-base rounded-lg p-6">
           <p className="text-fg-muted mb-4 text-xs font-medium uppercase tracking-wide">{theme}</p>
-          <div className="flex flex-col gap-6">
-            <div>
-              <p className="text-fg-muted mb-2 text-xs">Default</p>
-              <InputSet />
-            </div>
-            <div>
-              <p className="text-fg-muted mb-2 text-xs">Disabled</p>
-              <InputSet disabled />
-            </div>
-            <div>
-              <p className="text-fg-muted mb-2 text-xs">Valid</p>
-              <div className="flex flex-col gap-3">
-                <Input
-                  purpose="email"
-                  defaultValue="george@example.com"
-                  valid
-                  aria-label="Valid email"
-                />
-                <Input.Password defaultValue="Str0ngP@ss!" valid aria-label="Valid password" />
-              </div>
-            </div>
-            <div>
-              <p className="text-fg-muted mb-2 text-xs">Error</p>
-              <Field.Root invalid>
-                <Field.Label>Email</Field.Label>
-                <Input purpose="email" defaultValue="bad" />
-                <Field.Error>Invalid email address.</Field.Error>
-              </Field.Root>
-            </div>
+          <div className="flex flex-col gap-8">
+            {STATES.map((state) => (
+              <StateBySize key={state} state={state} prefix={`${theme} `} />
+            ))}
           </div>
         </div>
       ))}
@@ -317,7 +418,7 @@ export const Custom: Story = {
             append={
               <Button
                 label="Search"
-                className="h-[calc(var(--sp-control-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+                className="h-[calc(var(--sp-input-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
               />
             }
             placeholder="Search..."
@@ -328,7 +429,7 @@ export const Custom: Story = {
               <Button
                 label="Send"
                 icon={<PaperPlaneRightIcon />}
-                className="h-[calc(var(--sp-control-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+                className="h-[calc(var(--sp-input-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
               />
             }
             placeholder="Type a message..."
@@ -341,7 +442,7 @@ export const Custom: Story = {
                 icon={<CaretDownIcon />}
                 iconPosition="end"
                 variant="ghost"
-                className="h-[calc(var(--sp-control-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+                className="h-[calc(var(--sp-input-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
               />
             }
             placeholder="Search in category..."
@@ -397,7 +498,7 @@ export const Custom: Story = {
               variant="ghost"
               icon={<CopyIcon />}
               srOnly="Copy to clipboard"
-              className="h-[calc(var(--sp-control-height)-8px)] w-[calc(var(--sp-control-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+              className="h-[calc(var(--sp-input-height)-8px)] w-[calc(var(--sp-input-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
             />
           }
           aria-label="Install command"
@@ -411,7 +512,7 @@ export const Custom: Story = {
           append={
             <Button
               label="Invite"
-              className="h-[calc(var(--sp-control-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
+              className="h-[calc(var(--sp-input-height)-8px)] rounded-[calc(var(--radius-DEFAULT)-4px)]"
             />
           }
         />

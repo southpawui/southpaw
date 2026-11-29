@@ -194,3 +194,133 @@ describe("Input.Phone", () => {
     expect(screen.getByLabelText("Phone")).toBeDisabled();
   });
 });
+
+/* ============================================================
+ * Sizes (GEO-954)
+ * ============================================================ */
+describe("Input sizes", () => {
+  const group = (el: HTMLElement) => el.closest<HTMLElement>("[data-slot=input-group]")!;
+
+  it("defaults to md: the md control height and text-sm", () => {
+    render(<Input aria-label="Name" />);
+    const g = group(screen.getByLabelText("Name"));
+    expect(g).toHaveAttribute("data-size", "md");
+    expect(g.className).toContain("[--sp-input-height:var(--sp-control-height)]");
+    expect(g.className).toContain("h-[var(--sp-input-height)]");
+    expect(g.className).toContain("text-sm");
+  });
+
+  it.each([
+    ["sm", "[--sp-input-height:var(--sp-control-height-sm)]", "text-sm"],
+    ["lg", "[--sp-input-height:var(--sp-control-height-lg)]", "text-base"],
+  ] as const)("size=%s maps to its control-height token and text size", (size, height, text) => {
+    render(<Input size={size} aria-label="Name" />);
+    const g = group(screen.getByLabelText("Name"));
+    expect(g).toHaveAttribute("data-size", size);
+    expect(g.className).toContain(height);
+    expect(g.className).toContain(text);
+  });
+
+  it("the input and addons inherit the group's text size (no text-sm of their own)", () => {
+    render(<Input size="lg" prepend="$" aria-label="Price" />);
+    expect(screen.getByLabelText("Price").className).not.toMatch(/\btext-sm\b/);
+    expect(screen.getByText("$").className).not.toMatch(/\btext-sm\b/);
+  });
+
+  it("`size` isn't the native attribute; `htmlSize` is", () => {
+    render(<Input size="lg" htmlSize={12} aria-label="Code" />);
+    expect(screen.getByLabelText("Code")).toHaveAttribute("size", "12");
+    render(<Input size="sm" aria-label="Other" />);
+    expect(screen.getByLabelText("Other")).not.toHaveAttribute("size");
+  });
+
+  it.each(["sm", "md", "lg"] as const)(
+    "Input.Password at %s: the toggle follows the box height",
+    (size) => {
+      render(<Input.Password size={size} aria-label="Password" />);
+      expect(group(screen.getByLabelText("Password"))).toHaveAttribute("data-size", size);
+      const toggle = screen.getByRole("button", { name: "Show password" });
+      expect(toggle.className).toContain("h-[max(1.5rem,calc(var(--sp-input-height)-8px))]");
+      expect(toggle.className).toContain("w-[max(1.5rem,calc(var(--sp-input-height)-8px))]");
+    },
+  );
+
+  it("Input.Phone: size reaches the group, and the code trigger follows the box height", () => {
+    render(<Input.Phone size="lg" aria-label="Phone" />);
+    expect(group(screen.getByLabelText("Phone"))).toHaveAttribute("data-size", "lg");
+    expect(screen.getByLabelText("Country code").className).toContain(
+      "h-[max(1.5rem,calc(var(--sp-input-height)-8px))]",
+    );
+  });
+
+  it("Input.Phone with one country: the static code follows the box height", () => {
+    render(<Input.Phone size="sm" allowedCountries={["GB"]} aria-label="Phone" />);
+    expect(screen.getByText("(+44)").className).toContain(
+      "h-[max(1.5rem,calc(var(--sp-input-height)-8px))]",
+    );
+  });
+
+  it.each(["number", "expiry", "cvv"] as const)("Input.Card field=%s takes size", (field) => {
+    render(<Input.Card field={field} size="sm" aria-label="Card" />);
+    expect(group(screen.getByLabelText("Card"))).toHaveAttribute("data-size", "sm");
+  });
+
+  it("the valid check uses the control icon size, not a fixed 16px", () => {
+    render(<Input valid size="lg" aria-label="Email" />);
+    const check = group(screen.getByLabelText("Email")).querySelector(
+      "[data-slot=input-append] svg",
+    )!;
+    expect(check.getAttribute("class")).not.toMatch(/\bh-4\b/);
+    // addonClasses size the svg from --sp-control-icon
+    expect(check.parentElement!.className).toContain("[&>svg]:h-[var(--sp-control-icon)]");
+  });
+});
+
+/* ============================================================
+ * Input.Phone in a Field: one id per control (GEO-954)
+ * ============================================================ */
+describe("Input.Phone in a Field", () => {
+  it("the code picker and the number input have different ids; the label names the number", async () => {
+    const { Field } = await import("../Field/Field");
+    render(
+      <Field.Root>
+        <Field.Label>Phone</Field.Label>
+        <Input.Phone />
+        <Field.Description>We only call about your order.</Field.Description>
+      </Field.Root>,
+    );
+    const number = screen.getByRole("textbox", { name: "Phone" });
+    const code = screen.getByRole("combobox", { name: "Country code" });
+    expect(code.id).toBeTruthy();
+    expect(code.id).not.toBe(number.id);
+    expect(screen.getByText("Phone").closest("label")).toHaveAttribute("for", number.id);
+    // The number keeps the Field's description
+    expect(number.getAttribute("aria-describedby")).toBeTruthy();
+  });
+});
+
+/* ============================================================
+ * Input.Phone code picker when disabled (GEO-954 sign-off)
+ * ============================================================ */
+describe("Input.Phone code picker, disabled", () => {
+  it("disabled by a Field.Root: data-disabled, so no hover and a not-allowed cursor", async () => {
+    const { Field } = await import("../Field/Field");
+    render(
+      <Field.Root disabled>
+        <Field.Label>Phone</Field.Label>
+        <Input.Phone />
+      </Field.Root>,
+    );
+    const code = screen.getByRole("combobox", { name: "Country code" });
+    expect(code).toHaveAttribute("data-disabled");
+    expect(code.className).toContain("not-data-[disabled]:hover:bg-[var(--sp-state-hover)]");
+    expect(code.className).toContain("data-[disabled]:cursor-not-allowed");
+    expect(code.className).not.toMatch(/(^|\s)hover:bg-/);
+    expect(code.className).not.toContain("pointer-events-none");
+  });
+
+  it("disabled by its own prop too", () => {
+    render(<Input.Phone disabled aria-label="Phone" />);
+    expect(screen.getByRole("combobox", { name: "Country code" })).toHaveAttribute("data-disabled");
+  });
+});

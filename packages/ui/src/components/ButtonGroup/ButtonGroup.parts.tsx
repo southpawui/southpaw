@@ -7,6 +7,7 @@ import { Separator as BaseSeparator } from "@base-ui/react/separator";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { connectedClasses } from "../../lib/connected";
+import { ControlSizeProvider } from "../../lib/control-size";
 import { ButtonGroupContext, type ButtonGroupContextValue } from "./context";
 
 function isDev(): boolean {
@@ -166,7 +167,10 @@ const Root = React.forwardRef<HTMLFieldSetElement, ButtonGroupRootProps>(
         )}
       >
         <ButtonGroupContext.Provider value={groupCtx}>
-          <LayoutContext.Provider value={layoutCtx}>{children}</LayoutContext.Provider>
+          <LayoutContext.Provider value={layoutCtx}>
+            {/* The group's size is also the default for Inputs inside (GEO-954) */}
+            <ControlSizeProvider size={size}>{children}</ControlSizeProvider>
+          </LayoutContext.Provider>
         </ButtonGroupContext.Provider>
       </BaseFieldset.Root>
     );

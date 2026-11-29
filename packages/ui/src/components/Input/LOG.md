@@ -1,5 +1,114 @@
 # Input — Change Log
 
+## 2026-11-29 — Sign-off (GEO-954)
+
+George signed off Input sizes ("sign off input, a").
+
+**Precedence (a): the nearest sized container wins.**
+
+- **Problem with the first build.** Its fixed order (prop → Field → Form → ButtonGroup) meant `<Form size="sm"><ButtonGroup size="lg"><Input/><Button/>` gave a 32px Input beside 48px Buttons, the same mismatch the ButtonGroup change was meant to fix.
+- **New approach.** `ControlSizeContext` now holds one value. Form.Root, Field.Root and ButtonGroup.Root each wrap their children in `ControlSizeProvider size={size}`, which passes on the inherited value when `size` is unset. Input calls `useControlSize(prop)`.
+  - Input no longer reads `ButtonGroupContext`.
+  - ButtonGroup's change is the provider: an import and a wrapper.
+- The lib file is now `control-size.tsx`, because the provider is JSX. It's still `"use client"`.
+
+**Rebased** onto GEO-979 (`geo-979-fix-form-reset` @ 4ced54b). Form/LOG.md kept both entries.
+
+**/improve (scoped to this change), one finding: the phone code picker ignored Field-level disabled.**
+
+- **Cause.** Its classes keyed off Input.Phone's own `disabled` prop. Inside a disabled Field.Root or `<fieldset>`, Base UI disabled the trigger, but it kept `hover:bg` and had no `not-allowed` cursor.
+- **Chromium before:** the cursor was `pointer`, and hovering changed the background to `rgba(0,0,0,0.04)`.
+- **Fix:** the classes now use Base UI's `data-disabled`: `not-data-[disabled]:hover:bg-…` and `data-[disabled]:cursor-not-allowed`. I dropped `pointer-events-none` so the cursor shows, as in Button (GEO-978).
+- **Chromium after:** disabled shows `not-allowed` and no hover change, and enabled keeps its hover.
+- **Tests:** 2 regression tests.
+
+**Rejected or out of scope**
+
+- **Button inside a sized Form doesn't take the Form's size.** Button keeps reading ButtonGroupContext only; adopting the shared context is GEO-989's scope.
+- **The Select inside Input.Phone still takes part in Field validation state.** That predates this change, and nothing here makes it worse.
+
+**Checks after the rebase**
+
+- **`pnpm test`:** exit 0, 1562 passed across 61 files.
+- **`pnpm typecheck`:** passed (3 tasks).
+- **Lint:** `pnpm lint` passes, plus eslint and prettier on the changed ui files.
+- **`pnpm verify`:** input, field, form and buttongroup all pass.
+  - Form's Reset story keeps 3 colour-contrast inconclusives from GEO-979, already documented there (ToggleGroup's `::before` indicator).
+  - The first form run hit an "a11y audit error" on UnsavedChanges. That story passes on its own (22 passes) and on the re-run.
+- **Chromium:** in "Size cascade", the inputs are lg 48px, sm 32px and md 40px. The ButtonGroup row's Input is 32px, matching its Button with a top delta of 0, and it's labelled "Search".
+
+**Story.** "Size cascade" (Form) adds a Field holding an attached `ButtonGroup size="sm"`, inside the lg Form, to show that the nearest container wins.
+
+## 2026-11-28 — Sizes sm/md/lg (GEO-954)
+
+George approved all seven decisions in RESEARCH.md › "Sizes (GEO-954)" ("input all a").
+
+**Size**
+
+- **`size` sm/md/lg, default md**, on Input, Input.Password, Input.Phone and Input.Card. It's built the same way as NumberField:
+  - `--sp-input-height` on the group maps to the density-aware `--sp-control-height-sm/(md)/-lg`;
+  - lg bumps the text to `text-base`;
+  - padding is unchanged;
+  - `data-size` is set on the group.
+- **The input and addons inherit the group's text size.** `text-sm` came off the input element, `addonClasses` and the phone code.
+- **`htmlSize`** passes the native `size` attribute (character width), now that `size` is the visual size (Chakra `htmlSize`, Mantine `inputSize`).
+
+**Inner controls**
+
+- The password toggle and the phone code trigger and static code follow the box: `max(24px, height − 8px)`.
+- The 24px floor is WCAG 2.5.8. At compact sm the box is 28px, so `height − 8px` would be a 20px target, and the spacing exception doesn't apply because the input sits right beside it. The inset drops to 0 there instead.
+- The valid check is no longer a fixed 16px: it uses `--sp-control-icon`, like the other addon icons.
+
+**Defaults from containers.** The precedence is the prop, then the **nearest** container that sets a `size` (Form.Root, Field.Root or ButtonGroup), then md. Every container passes its size through `lib/control-size.tsx` (`ControlSizeContext`, `ControlSizeProvider`, `useControlSize`); one without a `size` passes on what it inherited. Superseded at sign-off: see the sign-off entry for why the first order (prop → Field → Form → ButtonGroup) changed.
+
+- This fixes a mismatch: in `<ButtonGroup size="lg">`, the Buttons were 48px and an attached Input 40px.
+
+**Chromium**
+
+- **Heights.** Every density × size gives the token height:
+
+  | Density     | sm  | md  | lg  |
+  | ----------- | --- | --- | --- |
+  | compact     | 28  | 32  | 40  |
+  | default     | 32  | 40  | 48  |
+  | comfortable | 40  | 48  | 56  |
+
+- **Text** is 14 / 14 / 16px.
+- **Inner controls.** Every inner element is centred in the box (rect delta 0 across 663 elements in Sizes, Density, States, Themes and Custom), and every one is ≥ 24×24.
+- **Cascade routes.** Form lg → 48px, Field sm → 32px, prop md → 40px. In ButtonGroup sm/md/lg, the Input and Button heights and tops are equal. Labels stay 14px.
+
+**Stories**
+
+- **States and Themes** now show every state (default, valid, error, disabled) at every size for every variant: email, currency with prepend, Phone, Card and Password. Every field is in a Field.Root with a label, and error fields have a Field.Error.
+- **New Sizes story.**
+- **Density** shows every size in each density.
+- **Custom's button addons** use `--sp-input-height`, so they follow the size.
+- **Elsewhere:** the cascade story is Form's "Size cascade", and the ButtonGroup fix is ButtonGroup's "Size with an Input".
+
+**Tests:** 14 new, covering:
+
+- token and text per size;
+- inherited text;
+- `htmlSize`;
+- Password, Phone and Card sizes and inner controls;
+- the valid icon;
+
+The cascade tests are in `lib/control-size.test.tsx`.
+
+### Considered and rejected
+
+- **Labels and help text scaling with size** (Mantine, Spectrum). Label size is hierarchy, not control size: GOV.UK, Ant, MUI, Carbon, Chakra and Primer keep it fixed (decision 5a).
+- **xs / xl sizes** (Mantine, Chakra, Carbon). The tokens only define three heights, and density already gives 28–56px.
+- **Scaling addon icons with size.** Icons follow `--sp-control-icon` (density), as in Button, NumberField and Combobox.
+- **`calc(height − 8px)` with no floor** (the first build). It made a 20px target at compact sm, and the measurement caught it.
+
+## 2026-11-28 — Input.Phone in a Field: the code picker gets its own id (GEO-954)
+
+- **Problem.** Inside a Field.Root, the country-code Select and the number input both took the Field's control id, so the page had a duplicate id. This was the known Base UI limitation and the TODO in PhoneCodeSelect.
+- **Fix.** The Select now sits in its own Base UI `LabelableProvider` (`@base-ui/react/internals/labelable-provider`, a public export path). It gets its own id, and the Field label stays on the number input.
+- **Verify.** `pnpm verify` was failing on this in Input Purpose and Restrictions and in Field OptionalFields. It now passes.
+- **Test.** "the code picker and the number input have different ids; the label names the number". It fails without the provider.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Input.parts.tsx` (`"use client"`, one named export per part). `Input.tsx` is now a server-safe entry that rebuilds the `Input` namespace and re-exports its types and helpers, so `<Input.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

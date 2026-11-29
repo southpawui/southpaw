@@ -1,5 +1,11 @@
 # ButtonGroup — Change Log
 
+## 2026-11-28 — The group's size reaches an attached Input (GEO-954)
+
+- ButtonGroup.Root wraps its children in `ControlSizeProvider size={size}` (`lib/control-size.tsx`), so its size is the default for Inputs inside. The nearest sized container wins: a sized group inside a sized Form keeps its Input in line with its Buttons, and an unsized group passes on the Form's size (George, sign-off: precedence a). `ButtonGroupContext` is unchanged.
+- Before, `<ButtonGroup size="lg">` had 48px Buttons beside a 40px Input.
+- **New story:** "Size with an Input". In Chromium the Input and Button heights and tops are equal at sm, md and lg (32, 40 and 48px).
+
 ## 2026-11-24 — DisabledCascade: the Bold toggle's name matches its text (GEO-935)
 
 `pnpm verify buttongroup` flagged label-content-name-mismatch (inconclusive) on `<Toggle aria-label="Bold">B</Toggle>`: the screen showed "B" but the name was "Bold" (WCAG 2.5.3). It's now `<Toggle>Bold</Toggle>`. Story-only.

@@ -6,6 +6,7 @@ import { WarningCircle } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { FormFieldContext } from "../Form/context";
+import { ControlSizeProvider, type ControlSize } from "../../lib/control-size";
 
 /**
  * Whether the nearest Field.Root was given `invalid` (e.g. app or server validation). Base UI's
@@ -18,30 +19,38 @@ const FieldInvalidContext = React.createContext(false);
 interface FieldRootProps extends React.ComponentProps<typeof BaseField.Root> {
   /** Layout orientation. Horizontal stacks vertically on mobile automatically. */
   orientation?: "vertical" | "horizontal";
+  /**
+   * Default size for the controls inside (GEO-954). The nearest sized container wins (so this
+   * beats an outer Form.Root `size`), and a control's own `size` wins over all of them. Only the
+   * control changes: the label, description and error keep their size.
+   */
+  size?: ControlSize;
 }
 
 const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(
-  ({ className, orientation: orientationProp, ...props }, ref) => {
+  ({ className, orientation: orientationProp, size, ...props }, ref) => {
     // GEO-935: inside a Form, the Form's layout is the default; the Field's own prop wins
     const formDefaults = React.useContext(FormFieldContext);
     const orientation = orientationProp ?? formDefaults?.orientation ?? "vertical";
     return (
-      <FieldInvalidContext.Provider value={Boolean(props.invalid)}>
-        <BaseField.Root
-          ref={ref}
-          data-slot="field"
-          data-orientation={orientation}
-          className={mergeClassName(
-            cn(
-              "flex gap-1.5",
-              orientation === "vertical" && "w-full flex-col",
-              orientation === "horizontal" && "flex-col sm:flex-row sm:items-start sm:gap-4",
-            ),
-            className,
-          )}
-          {...props}
-        />
-      </FieldInvalidContext.Provider>
+      <ControlSizeProvider size={size}>
+        <FieldInvalidContext.Provider value={Boolean(props.invalid)}>
+          <BaseField.Root
+            ref={ref}
+            data-slot="field"
+            data-orientation={orientation}
+            className={mergeClassName(
+              cn(
+                "flex gap-1.5",
+                orientation === "vertical" && "w-full flex-col",
+                orientation === "horizontal" && "flex-col sm:flex-row sm:items-start sm:gap-4",
+              ),
+              className,
+            )}
+            {...props}
+          />
+        </FieldInvalidContext.Provider>
+      </ControlSizeProvider>
     );
   },
 );

@@ -563,3 +563,32 @@ export const Themes: Story = {
     </div>
   ),
 };
+
+/* ============================================================
+ * SIZE REACHES AN INPUT (GEO-954)
+ * ============================================================ */
+
+export const SizeWithInput: Story = {
+  name: "Size with an Input",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The group's `size` is the Input's default too, so an attached row lines up at every size. An Input's own `size` still wins.",
+      },
+    },
+  },
+  render: () => (
+    <ul className={`flex flex-col gap-6 ${WRAP}`}>
+      {(["sm", "md", "lg"] as const).map((size) => (
+        <li key={size} className="flex flex-col gap-2">
+          <Heading>size=&quot;{size}&quot;</Heading>
+          <ButtonGroup.Root attached size={size} aria-label={`Search, ${size}`}>
+            <Input aria-label={`Search terms, ${size}`} placeholder="Search…" />
+            <Button>Search</Button>
+          </ButtonGroup.Root>
+        </li>
+      ))}
+    </ul>
+  ),
+};
