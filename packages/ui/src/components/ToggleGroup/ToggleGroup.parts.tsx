@@ -5,6 +5,8 @@ import { ToggleGroup as BaseToggleGroup } from "@base-ui/react/toggle-group";
 import { Separator as BaseSeparator } from "@base-ui/react/separator";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
+import { FormResetOwner, useFormResetKey } from "../../lib/use-form-reset";
 import { connectedClasses } from "../../lib/connected";
 import { ButtonGroupContext, type ButtonGroupContextValue } from "../ButtonGroup/context";
 import { Toggle } from "../Toggle/Toggle";
@@ -141,14 +143,21 @@ const Root = React.forwardRef<HTMLDivElement, ToggleGroupRootProps>(
       );
     }, [ariaLabel, ariaLabelledBy]);
 
+    // GEO-979: with a `name` the group is a form control, so a form reset puts it back to
+    // defaultValue (our mirror, which drives the hidden inputs, and Base UI's state, by
+    // remounting). Focus returns to the same item. Its Toggles skip their own reset.
+    const [resetKey, setResetElement] = useFormResetKey<HTMLDivElement>({
+      enabled: Boolean(name),
+      onReset: () => setUncontrolled(defaultValue),
+    });
+
     /* ---------- Sliding indicator ---------- */
     const sliding = slidingIndicator && !multiple && attached;
     const rootRef = React.useRef<HTMLDivElement | null>(null);
-    const setRefs = (node: HTMLDivElement | null) => {
-      rootRef.current = node;
-      if (typeof forwardedRef === "function") forwardedRef(node);
-      else if (forwardedRef) forwardedRef.current = node;
-    };
+    const setRefs = React.useMemo(
+      () => mergeRefs<HTMLDivElement>(rootRef, forwardedRef, setResetElement),
+      [forwardedRef, setResetElement],
+    );
 
     React.useLayoutEffect(() => {
       const root = rootRef.current;
@@ -204,7 +213,10 @@ const Root = React.forwardRef<HTMLDivElement, ToggleGroupRootProps>(
         resize?.disconnect();
         root.removeAttribute("data-indicator");
       };
-    }, [sliding, orientation, items]);
+      // resetKey: a form reset remounts the root, so measure and observe the new one. It starts
+      // without data-indicator, so the indicator appears on the reset item without sliding
+      // from where the old one was.
+    }, [sliding, orientation, items, resetKey]);
 
     const buttonGroupCtx = React.useMemo<ButtonGroupContextValue>(
       () => ({ size, variant, color, disabled }),
@@ -223,6 +235,7 @@ const Root = React.forwardRef<HTMLDivElement, ToggleGroupRootProps>(
 
     return (
       <BaseToggleGroup
+        key={resetKey}
         ref={setRefs}
         data-slot="toggle-group"
         data-attached={attached ? "" : undefined}
@@ -280,19 +293,21 @@ const Root = React.forwardRef<HTMLDivElement, ToggleGroupRootProps>(
       >
         <ButtonGroupContext.Provider value={buttonGroupCtx}>
           <ToggleGroupContext.Provider value={toggleGroupCtx}>
-            {items?.map((item) => (
-              <Toggle
-                key={item.value}
-                value={item.value}
-                label={item.label}
-                icon={item.icon}
-                pressedIcon={item.pressedIcon}
-                srOnly={item.srOnly}
-                disabled={item.disabled}
-                size={!item.label && item.icon ? "icon" : undefined}
-              />
-            ))}
-            {children}
+            <FormResetOwner>
+              {items?.map((item) => (
+                <Toggle
+                  key={item.value}
+                  value={item.value}
+                  label={item.label}
+                  icon={item.icon}
+                  pressedIcon={item.pressedIcon}
+                  srOnly={item.srOnly}
+                  disabled={item.disabled}
+                  size={!item.label && item.icon ? "icon" : undefined}
+                />
+              ))}
+              {children}
+            </FormResetOwner>
           </ToggleGroupContext.Provider>
         </ButtonGroupContext.Provider>
         {name &&

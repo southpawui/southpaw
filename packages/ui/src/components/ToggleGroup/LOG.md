@@ -1,5 +1,18 @@
 # ToggleGroup — Change Log
 
+## 2026-11-28 — Returns to its default on form reset (GEO-979)
+
+A ToggleGroup with a `name` kept its changed selection after a form reset (`form.reset()`, `<button type="reset">`, or React 19's automatic reset after a successful `action`), on screen and in FormData: its hidden inputs are `type="hidden"`, which a reset doesn't change.
+
+- **Cause:** the value lives in React state, in our mirror (`uncontrolled`, which renders the hidden inputs) and in Base UI's ToggleGroup. Base UI 1.9 has no reset handling (mui/base-ui#6206, #1346).
+- **Fix:** the shared `useFormResetKey` (`lib/use-form-reset`), as for Toggle and CheckboxGroup. On an uncancelled reset, `onReset` sets our mirror back to `defaultValue`, and the key remounts Base UI's group in the same render. A controlled group keeps the app's value.
+  - **Only with a `name`** (`enabled: Boolean(name)`). A nameless group (a toolbar's text alignment, say) isn't a form control, and a reset leaves it alone.
+  - The group wraps its items in `<FormResetOwner>`, so a Toggle inside with a `name` of its own doesn't add a second listener and a second remount.
+  - **Focus** stays on the item that had it, not the one the reset presses.
+- **Sliding indicator (GEO-974):** its layout effect depended on `[sliding, orientation, items]`, so after the remount it kept observing the detached old root, and the new root never got an indicator. `resetKey` is now a dependency. The new root starts without `data-indicator`, so the indicator is placed on the reset item with the transition off, then turned on a frame later. It doesn't slide from where the old one was, and it stays hidden when the reset leaves nothing pressed.
+- **Tests:** uncontrolled (single and `multiple`), controlled, nameless (unchanged), focus on the same item, a single listener per group, the indicator placed without sliding, and the indicator hidden when nothing is pressed. The single, `multiple`, focus, listener and indicator tests fail on the previous code. The indicator test also fails without `resetKey` in the effect's dependencies, and the listener test without `FormResetOwner`. The controlled and nameless tests already passed.
+- **Checked in Chromium** (Form › Reset, Alignment): Right, then Reset. The last frame before the remount has the indicator at 119px (Right). The new root's first frame is already at 0px (Left), with `data-indicator=""` (no transition) and no in-between frames, then `ready`. `--sp-tg-x` and width match Left's offset and width (0px, 53px), and FormData is `align=left`. Focus stays on Right after a click, and on Centre, with `:focus-visible`, after Space.
+
 ## 2026-11-24 — Sliding indicator: a stale first frame brought it back (GEO-974)
 
 The flaky "hides when nothing is pressed" test was a real bug, not only test timing.

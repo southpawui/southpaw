@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import * as React from "react";
+import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToggleGroup } from "./ToggleGroup";
 import { Toggle } from "../Toggle/Toggle";
@@ -341,5 +342,116 @@ describe("ToggleGroup", () => {
       );
       expect(warn.mock.calls.some((c) => String(c[0]).includes("ToggleGroup"))).toBe(true);
     });
+  });
+});
+
+/* ----- Form reset (GEO-979) ----- */
+
+describe("ToggleGroup form reset (GEO-979)", () => {
+  const resetForm = () =>
+    act(() => {
+      (screen.getByRole("form") as HTMLFormElement).reset();
+    });
+  const formValues = () =>
+    new FormData(screen.getByRole("form") as HTMLFormElement).getAll("align");
+  const inForm = (ui: React.ReactNode) => render(<form aria-label="F">{ui}</form>);
+
+  it("uncontrolled with a name: returns to defaultValue, and FormData agrees", async () => {
+    inForm(<Align name="align" defaultValue={["left"]} />);
+    await userEvent.click(item("Right"));
+    expect(formValues()).toEqual(["right"]);
+    resetForm();
+    await waitFor(() => expect(item("Left")).toHaveAttribute("aria-pressed", "true"));
+    expect(item("Right")).toHaveAttribute("aria-pressed", "false");
+    expect(formValues()).toEqual(["left"]);
+  });
+
+  it("multiple: every item returns to its default", async () => {
+    inForm(<Align name="align" multiple defaultValue={["left", "center"]} />);
+    await userEvent.click(item("Centre"));
+    await userEvent.click(item("Right"));
+    expect(formValues()).toEqual(["left", "right"]);
+    resetForm();
+    await waitFor(() => expect(formValues()).toEqual(["left", "center"]));
+    expect(item("Centre")).toHaveAttribute("aria-pressed", "true");
+    expect(item("Right")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("controlled: keeps the app's value, and FormData matches it", async () => {
+    function Controlled() {
+      const [value, setValue] = React.useState<string[]>(["left"]);
+      return <Align name="align" value={value} onValueChange={setValue} />;
+    }
+    inForm(<Controlled />);
+    await userEvent.click(item("Right"));
+    resetForm();
+    await waitFor(() => expect(formValues()).toEqual(["right"]));
+    expect(item("Right")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("without a name it isn't a form control: a reset leaves it alone", async () => {
+    inForm(<Align defaultValue={["left"]} />);
+    await userEvent.click(item("Right"));
+    resetForm();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(item("Right")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("focus stays on the same item, not the one the reset presses", async () => {
+    inForm(<Align name="align" defaultValue={["left"]} />);
+    await userEvent.click(item("Right"));
+    expect(item("Right")).toHaveFocus();
+    resetForm();
+    await waitFor(() => expect(item("Left")).toHaveAttribute("aria-pressed", "true"));
+    expect(item("Right")).toHaveFocus();
+  });
+
+  it("only the group listens for the reset, not its Toggles", () => {
+    const add = vi.spyOn(HTMLFormElement.prototype, "addEventListener");
+    const remove = vi.spyOn(HTMLFormElement.prototype, "removeEventListener");
+    inForm(
+      <ToggleGroup.Root aria-label="Align" name="align" defaultValue={["left"]}>
+        <Toggle value="left" label="Left" name="item" />
+        <Toggle value="right" label="Right" name="item" />
+      </ToggleGroup.Root>,
+    );
+    const resets = (spy: typeof add) => spy.mock.calls.filter(([type]) => type === "reset").length;
+    expect(resets(add) - resets(remove)).toBe(1);
+  });
+
+  it("the sliding indicator is placed on the reset item without sliding from the old one", async () => {
+    // Hold the frames, so "first placement, transition off" (data-indicator="") is observable
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => {
+      frames[id - 1] = () => {};
+    });
+    inForm(<Align name="align" defaultValue={["left"]} />);
+    frames.splice(0).forEach((cb) => cb(0));
+    expect(group()).toHaveAttribute("data-indicator", "ready");
+    const before = group();
+    await userEvent.click(item("Right"));
+    resetForm();
+    await waitFor(() => expect(item("Left")).toHaveAttribute("aria-pressed", "true"));
+    // A new root, measured and shown at once, with the transition still off
+    expect(group()).not.toBe(before);
+    expect(group()).toHaveAttribute("data-indicator", "");
+    expect(group().style.getPropertyValue("--sp-tg-w")).not.toBe("");
+    // The next frame turns the transition on for later presses
+    act(() => frames.splice(0).forEach((cb) => cb(0)));
+    expect(group()).toHaveAttribute("data-indicator", "ready");
+  });
+
+  it("the sliding indicator stays hidden when the reset leaves nothing pressed", async () => {
+    inForm(<Align name="align" />);
+    await userEvent.click(item("Right"));
+    await waitFor(() => expect(group()).toHaveAttribute("data-indicator"));
+    resetForm();
+    await waitFor(() => expect(item("Right")).toHaveAttribute("aria-pressed", "false"));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(group()).not.toHaveAttribute("data-indicator");
   });
 });
