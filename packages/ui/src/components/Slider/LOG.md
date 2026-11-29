@@ -1,5 +1,15 @@
 # Slider — Change Log
 
+## 2026-11-28 — Returns to its default on form reset (GEO-979)
+
+After a form reset, an uncontrolled Slider kept its changed value (on screen and in FormData), because our wrapper drives Base UI's Slider from its own state.
+
+- **Cause:** the value lives in `internal`, our React state. Base UI 1.9 has no reset handling (mui/base-ui#6206, #1346; GEO-979).
+- **Fix:** the shared `useFormResetKey` (`lib/use-form-reset`). On an uncancelled reset, `onReset` sets `internal` back to `defaultValue` (or `min`), and the key remounts `BaseSlider.Root` in the same render. A controlled slider keeps the app's value. The root ref now uses the shared `mergeRefs`.
+- **Focus** goes back to the same thumb (on a range, the minimum or maximum one). An editable slider can have fewer handles after the reset; if the focused handle is gone, focus moves to the first handle left, not to `<body>`.
+- **Tests:** single uncontrolled, range (both thumbs), controlled, focus on the same range thumb, and the editable handle the reset removes. All but the controlled test fail on the previous code.
+- **Checked in Chromium** (Form › Reset, Budget): 250–700, then Reset, gives 200–800, the fill width back to its load value (295px) and `budget=200,800` in FormData. Focus stays on the Maximum thumb.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Slider.parts.tsx` (`"use client"`, one named export per part). `Slider.tsx` is now a server-safe entry that rebuilds the `Slider` namespace and re-exports its types and helpers, so `<Slider.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

@@ -7,6 +7,8 @@ import { Tooltip } from "../Tooltip/Tooltip";
 import { Button } from "../Button/Button";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { mergeRefs } from "../../lib/merge-refs";
+import { useFormResetKey } from "../../lib/use-form-reset";
 
 /* ============================================================
  * Types
@@ -193,16 +195,19 @@ function RootInner<V extends number | number[]>(
   const valuesRef = React.useRef(values);
   valuesRef.current = values;
 
+  // GEO-979: on a form reset, go back to defaultValue (our state drives Base UI) and remount,
+  // so the thumbs' hidden inputs match the screen again. Focus returns to the same thumb.
+  const [resetKey, setResetElement] = useFormResetKey<HTMLDivElement>({
+    form: props.form,
+    onReset: () => setInternal(toArray((defaultValue ?? min) as number | number[])),
+  });
+
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const trackRef = React.useRef<HTMLDivElement | null>(null);
   const controlRef = React.useRef<HTMLDivElement | null>(null);
-  const mergedRootRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      rootRef.current = node;
-      if (typeof forwardedRef === "function") forwardedRef(node);
-      else if (forwardedRef) forwardedRef.current = node;
-    },
-    [forwardedRef],
+  const mergedRootRef = React.useMemo(
+    () => mergeRefs<HTMLDivElement>(rootRef, forwardedRef, setResetElement),
+    [forwardedRef, setResetElement],
   );
 
   const editable = React.useMemo<Required<SliderEditable> | null>(() => {
@@ -506,6 +511,7 @@ function RootInner<V extends number | number[]>(
   return (
     <SliderContext.Provider value={ctx}>
       <BaseSlider.Root
+        key={resetKey}
         ref={mergedRootRef}
         value={isArray ? values : values[0]}
         onValueChange={handleBaseChange}
