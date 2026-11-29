@@ -1,5 +1,12 @@
 # Form — Change Log
 
+## 2026-11-28 — `size` on Form.Root (GEO-954)
+
+- **`size` sm/md/lg** on Form.Root is the default for every control inside (Ant `Form size`, Spectrum `<Form size>`). A nearer sized container (Field.Root or ButtonGroup) overrides it, and the control's own `size` overrides everything (precedence a: the nearest wins).
+- It's provided inside the form's fieldset through `ControlSizeProvider` (`lib/control-size.tsx`). It never reaches the DOM.
+- **New story:** "Size cascade". It shows Form lg, a Field overriding to sm, a prop overriding that to md, and an attached ButtonGroup sm whose Input matches its Button. In Chromium the inputs are 48, 32 and 40px, and the labels stay 14px.
+- **Tests** are in `lib/control-size.test.tsx`, not Form's test files, so Lane 4's GEO-979 rebase stays clean.
+
 ## 2026-11-28 — Reset now restores every control (GEO-979)
 
 - The four `it.fails` in `Form.reset.test.tsx` (Checkbox, Switch, RadioGroup, NumberField) are now plain `it` tests. The fix is in each component (`lib/use-form-reset`). The tests wait for the remount and query the control again.

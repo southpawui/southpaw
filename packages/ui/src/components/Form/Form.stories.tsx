@@ -842,3 +842,53 @@ export const Themes: Story = {
     </div>
   ),
 };
+
+/* ============================================================
+ * SIZE (GEO-954): Form → Field → the control's own prop
+ * ============================================================ */
+
+export const Size: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on Form.Root is the default for every control inside. The nearest sized container wins: a Field.Root `size` overrides it for that field, and a sized ButtonGroup keeps its Input in line with its Buttons. The control's own `size` wins over all of them. Labels, hints and errors keep their size.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <Form.Root size="lg" aria-label="Size cascade" errorSummary={false}>
+        <Field.Root name="name">
+          <Field.Label>Full name</Field.Label>
+          <Field.Description>From the Form: size=&quot;lg&quot;</Field.Description>
+          <Input />
+        </Field.Root>
+        <Field.Root name="email" size="sm">
+          <Field.Label>Email</Field.Label>
+          <Field.Description>Field override: size=&quot;sm&quot;</Field.Description>
+          <Input purpose="email" />
+        </Field.Root>
+        <Field.Root name="password" size="sm">
+          <Field.Label>Password</Field.Label>
+          <Field.Description>
+            Prop override inside the sm Field: size=&quot;md&quot;
+          </Field.Description>
+          <Input.Password size="md" />
+        </Field.Root>
+        <Field.Root name="search">
+          <Field.Label>Search</Field.Label>
+          <Field.Description>
+            Nearest container: a ButtonGroup size=&quot;sm&quot;
+          </Field.Description>
+          <ButtonGroup.Root attached size="sm" aria-label="Search">
+            <Input />
+            <Button>Search</Button>
+          </ButtonGroup.Root>
+        </Field.Root>
+        <Form.Submit>Save</Form.Submit>
+      </Form.Root>
+    </div>
+  ),
+};
