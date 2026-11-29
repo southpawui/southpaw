@@ -1,5 +1,14 @@
 # Form — Change Log
 
+## 2026-11-28 — Reset now restores every control (GEO-979)
+
+- The four `it.fails` in `Form.reset.test.tsx` (Checkbox, Switch, RadioGroup, NumberField) are now plain `it` tests. The fix is in each component (`lib/use-form-reset`). The tests wait for the remount and query the control again.
+- **New test:** React 19's automatic reset after a successful `action` (`requestFormReset`) returns an uncontrolled Checkbox to its default. This is the path every server-action form takes. It fails on the previous Checkbox.
+- **New story, Reset:** a text input, radios, a number field, a switch, a checkbox, a checkbox group, a range slider, a named toggle and a named toggle group, with Save and Reset. Checked in Chromium: after changing everything and pressing Reset, the shown state, computed colours and FormData all match the initial load, and focus stays on Reset.
+- **Focus is kept on reset** (coordinator review): after the remount, focus goes back into the control that had it. New test: Enter in a NumberField submits an action form, React resets it, and the field still has focus.
+- **Toggle (with `name`), CheckboxGroup and Slider fixed too** (George: "reset a"), with the same hook. They're in `Form.reset.test` and in the Reset story (Topics, Budget, Compact layout). Checked in Chromium: change everything, press Reset, and the shown state, computed styles and FormData all match the load. Focus stays where it was.
+- **Not covered:** Select has the same bug, but Base UI owns it (mui/base-ui#6206). George is filing it as its own ticket. ToggleGroup with `name` had it too, and it's now fixed (George: "a"). It's in `Form.reset.test` and the Reset story (Alignment). Since then the Reset story has 3 color-contrast inconclusives: the Alignment labels, whose background axe can't determine because the sliding indicator is the group's `::before` (already recorded in ToggleGroup/LOG.md, GEO-974). The measured contrast is 14.13:1 for the pressed item over the indicator and 17.36:1 for the others.
+
 ## 2026-11-24 — Sign-off (GEO-935)
 
 George signed off Form: "sign off form, a, a".
