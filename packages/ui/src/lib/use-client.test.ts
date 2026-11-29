@@ -101,6 +101,7 @@ describe("Server Component safety (GEO-972)", () => {
       "lib/merge-class-name.ts",
       "lib/format-count.ts",
       "lib/delay.ts",
+      "lib/merge-refs.ts",
     ]) {
       expect(hasDirective(readFileSync(join(SRC, helper), "utf8")), helper).toBe(false);
     }

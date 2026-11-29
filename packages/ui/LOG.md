@@ -2,6 +2,24 @@
 
 Changes that apply across the package, not to one component. Each component's own `LOG.md` records its own changes.
 
+## 2026-11-28 — Form reset for controls that keep state (GEO-979)
+
+- **`lib/use-form-reset.tsx`** (`useFormResetKey`, `FormResetOwner`): Base UI 1.9 keeps a control's value in React state, and a native form reset (`form.reset()`, `<button type="reset">`, or React 19's reset after a successful `action`) doesn't touch it (mui/base-ui#6206, #1346).
+  - The hook listens for the form's `reset` event, waits until the browser has reset the inputs, and ignores a cancelled reset. It then bumps a `key` that remounts the Base UI root, and `onReset` resets any state of our own in the same render.
+  - Focus goes back to the same element in the new tree, or the nearest one left if it's gone.
+  - `FormResetOwner` lets a group (CheckboxGroup, ToggleGroup) reset its items itself.
+  - `form` ties a control to a form it isn't inside, as Base UI's `form` prop does.
+  - It's used by Checkbox, CheckboxGroup, Switch, RadioGroup, NumberField, Slider, and Toggle and ToggleGroup (only with a `name`). Each component's LOG.md has the details.
+- **`lib/merge-refs.ts`:** Tooltip's private `mergeRefs`, now shared. Pure, so server-safe, and listed with the pure helpers in `use-client.test.ts`.
+- **Sign-off /improve** (3 findings, all fixed):
+  1. `mergeRefs` dropped React 19 ref cleanups. A callback ref that returned a cleanup never had it run, and it was called with null instead. The merged ref now returns a cleanup that runs each ref's own cleanup, or calls it with null when it has none. Test: `lib/merge-refs.test.tsx`, which fails on the previous version.
+  2. A control tied to a form through Base UI's `form` prop, from outside that form, didn't reset, because the hook only looked at `closest("form")`. It now takes `form`, passed by Checkbox, Switch, RadioGroup, NumberField and Slider. (Toggle and ToggleGroup render their own hidden inputs and have no `form` prop.) Tests: the hook test and a Checkbox one, both failing without it.
+  3. There was no direct test of the hook. `lib/use-form-reset.test.tsx` now covers timing and `onReset`, a cancelled reset, another form's reset, no form, `enabled: false`, `form`, `FormResetOwner`, focus restored, focus left alone and the focus fallback.
+  - **Checked, not changed:**
+    - A remount gives a control new auto ids (`useId`). In Chromium after a reset, every `aria-labelledby` and `aria-describedby` still resolves, clicking a label still toggles its control, there are no duplicate ids, and axe reports no violations.
+    - The 2 group `label[for]`s that point at nothing (Plan, Alignment) are the same before and after a reset. They come from Field.Label on group controls and predate this change. Flagged.
+    - Field errors that survive a reset behave the same as a native Input's. That's a Form-level question, out of scope.
+
 ## 2026-11-28 — Typecheck covers every TypeScript workspace (GEO-951)
 
 **Already in place** (from `a2f5f84`, GEO-970 Part A):
