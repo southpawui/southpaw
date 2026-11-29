@@ -1,5 +1,17 @@
 # Toggle — Change Log
 
+## 2026-11-28 — Returns to its default on form reset (GEO-979)
+
+A Toggle with a `name` kept its pressed state after a form reset (`form.reset()`, `<button type="reset">`, or React 19's automatic reset after a successful `action`). Its hidden input is `type="hidden"`, which a reset doesn't change, so FormData kept the changed value too: neither went back to the default.
+
+- **Cause:** the pressed state lives in React state, in our mirror (`uncontrolled`, which drives the hidden input) and in Base UI's Toggle. Nothing listened for the reset. Base UI 1.9 has no reset handling (mui/base-ui#6206, #1346; GEO-979).
+- **Fix:** the shared `useFormResetKey` (`lib/use-form-reset`), the same as Checkbox, Switch, RadioGroup and NumberField. On an uncancelled reset, `onReset` sets our mirror back to `defaultPressed`, and the key remounts Base UI's Toggle in the same render.
+- **Only with a `name`** (`enabled: Boolean(name)`). Without one, the Toggle isn't a form control (a Bold button in a toolbar inside a form, say), and a reset leaves it alone, as it does a native `<button>`.
+- **Focus** stays on the Toggle if it had it (`preventScroll`).
+- **Tests:** uncontrolled, `defaultPressed`, controlled, nameless (unchanged) and focus kept. The uncontrolled, `defaultPressed` and focus tests fail on the previous code. The controlled test already passed, because the hidden input follows the `pressed` prop. The nameless test fails if the hook is always on.
+- **Checked in Chromium** (Form › Reset): pressed, then Reset, gives `aria-pressed="false"`, the unpressed look (transparent background, control border, no outline) and no `compact` in FormData, as at load. Focus stays on the Toggle.
+- **ToggleGroup with `name`** had the same bug (left, then right, then reset still submitted `right`). It's fixed in GEO-979 too (George: "a"); see ToggleGroup/LOG.md.
+
 ## 2026-11-28 — Loading fade matches Button's 0.9 (GEO-961)
 
 George chose (a) for GEO-961. Button's double fade was already fixed in `a2f5f84` (GEO-970 Part A), and every loading Button measures 0.9.

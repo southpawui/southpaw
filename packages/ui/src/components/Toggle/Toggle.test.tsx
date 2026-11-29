@@ -1,5 +1,6 @@
+import * as React from "react";
 import { vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toggle } from "./Toggle";
 import { ButtonGroup } from "../ButtonGroup/ButtonGroup";
@@ -316,5 +317,83 @@ describe("Toggle loading fade (GEO-961)", () => {
     expect(toggle.className).not.toContain("disabled:opacity-80");
     // tailwind-merge keeps only the loading fade
     expect(toggle.className).not.toContain("disabled:opacity-[var(--sp-state-disabled-opacity)]");
+  });
+});
+
+/* ----- Form reset (GEO-979) ----- */
+
+const resetForm = () =>
+  act(() => {
+    (screen.getByRole("form") as HTMLFormElement).reset();
+  });
+const formValue = (name: string) =>
+  new FormData(screen.getByRole("form") as HTMLFormElement).get(name);
+
+describe("Toggle form reset (GEO-979)", () => {
+  it("uncontrolled with a name: returns to defaultPressed, and FormData agrees", async () => {
+    render(
+      <form aria-label="F">
+        <Toggle label="Bold" name="bold" />
+      </form>,
+    );
+    await userEvent.click(toggle("Bold"));
+    expect(formValue("bold")).toBe("on");
+    resetForm();
+    await waitFor(() => expect(toggle("Bold")).toHaveAttribute("aria-pressed", "false"));
+    expect(formValue("bold")).toBeNull();
+  });
+
+  it("defaultPressed: a reset presses it again", async () => {
+    render(
+      <form aria-label="F">
+        <Toggle label="Bold" name="bold" value="yes" defaultPressed />
+      </form>,
+    );
+    await userEvent.click(toggle("Bold"));
+    expect(formValue("bold")).toBeNull();
+    resetForm();
+    await waitFor(() => expect(toggle("Bold")).toHaveAttribute("aria-pressed", "true"));
+    expect(formValue("bold")).toBe("yes");
+  });
+
+  it("controlled: keeps the app's value, and FormData matches it", async () => {
+    function Controlled() {
+      const [pressed, setPressed] = React.useState(false);
+      return (
+        <form aria-label="F">
+          <Toggle label="Bold" name="bold" pressed={pressed} onPressedChange={setPressed} />
+        </form>
+      );
+    }
+    render(<Controlled />);
+    await userEvent.click(toggle("Bold"));
+    resetForm();
+    await waitFor(() => expect(formValue("bold")).toBe("on"));
+    expect(toggle("Bold")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("without a name it isn't a form control: a reset leaves it alone", async () => {
+    render(
+      <form aria-label="F">
+        <Toggle label="Bold" />
+      </form>,
+    );
+    await userEvent.click(toggle("Bold"));
+    resetForm();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(toggle("Bold")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("a focused toggle is still focused after the remount", async () => {
+    render(
+      <form aria-label="F">
+        <Toggle label="Bold" name="bold" />
+      </form>,
+    );
+    await userEvent.click(toggle("Bold"));
+    expect(toggle("Bold")).toHaveFocus();
+    resetForm();
+    await waitFor(() => expect(toggle("Bold")).toHaveAttribute("aria-pressed", "false"));
+    expect(toggle("Bold")).toHaveFocus();
   });
 });
