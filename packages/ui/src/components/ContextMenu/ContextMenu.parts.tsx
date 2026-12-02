@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ContextMenu as BaseContextMenu } from "@base-ui/react/context-menu";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { usePlatform } from "../Kbd/Kbd";
@@ -146,6 +147,8 @@ const Trigger = React.forwardRef<HTMLDivElement, ContextMenuTriggerProps>(
           className,
         )}
         {...props}
+        // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+        render={keepRenderClassName(props.render)}
       />
     );
   },
