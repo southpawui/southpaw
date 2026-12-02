@@ -1,5 +1,18 @@
 # Menu — Change Log
 
+## 2026-12-01 — `render={<Button className={fn} />}` keeps the function (GEO-958)
+
+- **Bug:** Menu.Trigger and Menu.SubmenuTrigger each has classes of its own, so Base UI's render merge joined a render element's function className into the class attribute as source text, and the element (a Button, say) never called it.
+- **Fix:** `render={keepRenderClassName(render)}` (lib/keep-render-class-name), as for Tooltip.Trigger. The element calls its function with its own state, and the part's classes are added to the result.
+- **Test:** lib/keep-render-class-name.test.tsx renders it with `render={<Button className={fn} />}` and checks that the function is called, its class is applied, and no source text appears. It fails on the previous code.
+
+## 2026-11-29 — A state-function className is kept (GEO-958)
+
+Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`).
+
+- **Item, LinkItem, SubmenuTrigger, CheckboxItem and RadioItem** used `cn(rowClasses, className as string)`, where the cast hid the function from TypeScript. They now use `mergeClassName(rowClasses, className)`.
+- **Test:** each item's function className is called with its own state (`disabled`, `open`, `checked`), and its class and the row's `select-none` are both on the item. It fails on the previous code.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Menu.parts.tsx` (`"use client"`, one named export per part). `Menu.tsx` is now a server-safe entry that rebuilds the `Menu` namespace and re-exports its types and helpers, so `<Menu.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

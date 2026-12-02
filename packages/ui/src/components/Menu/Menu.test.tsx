@@ -9,6 +9,7 @@ import {
   menuItemClasses,
   toAriaKeyshortcuts,
 } from "./Menu";
+import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
 
 function Harness({
   children,
@@ -754,5 +755,55 @@ describe("toAriaKeyshortcuts", () => {
 
   it("returns undefined for sequences", () => {
     expect(toAriaKeyshortcuts("g i", "apple")).toBeUndefined();
+  });
+});
+
+describe("Menu function className (GEO-958)", () => {
+  it("Item, LinkItem, SubmenuTrigger, CheckboxItem and RadioItem keep a state-function className", async () => {
+    const fns = {
+      item: functionClassName<{ disabled: boolean }>(),
+      link: functionClassName(),
+      submenu: functionClassName<{ open: boolean }>(),
+      checkbox: functionClassName<{ checked: boolean }>(),
+      radio: functionClassName<{ checked: boolean }>(),
+    };
+    await open(
+      <Harness>
+        <Menu.Item className={fns.item}>Rename</Menu.Item>
+        <Menu.LinkItem href="/docs" className={fns.link}>
+          Docs
+        </Menu.LinkItem>
+        <Menu.SubmenuRoot>
+          <Menu.SubmenuTrigger className={fns.submenu}>Share</Menu.SubmenuTrigger>
+        </Menu.SubmenuRoot>
+        <Menu.CheckboxItem defaultChecked className={fns.checkbox}>
+          Toolbar
+        </Menu.CheckboxItem>
+        <Menu.RadioGroup defaultValue="name">
+          <Menu.RadioItem value="name" className={fns.radio}>
+            Name
+          </Menu.RadioItem>
+        </Menu.RadioGroup>
+      </Harness>,
+    );
+    const base = "select-none";
+    expectFunctionClassName(screen.getByRole("menuitem", { name: "Rename" }), fns.item, {
+      base,
+      state: { disabled: false },
+    });
+    expectFunctionClassName(screen.getByRole("menuitem", { name: /Docs/ }), fns.link, { base });
+    expectFunctionClassName(screen.getByRole("menuitem", { name: /Share/ }), fns.submenu, {
+      base,
+      state: { open: false },
+    });
+    expectFunctionClassName(
+      screen.getByRole("menuitemcheckbox", { name: "Toolbar" }),
+      fns.checkbox,
+      { base, state: { checked: true } },
+    );
+    expectFunctionClassName(screen.getByRole("menuitemradio", { name: "Name" }), fns.radio, {
+      base,
+      state: { checked: true },
+    });
   });
 });

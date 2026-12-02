@@ -4,6 +4,8 @@ import { render, screen } from "@testing-library/react";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { keepRenderClassName } from "./keep-render-class-name";
 import { Button } from "../components/Button/Button";
+import { Menu } from "../components/Menu/Menu";
+import { Menubar } from "../components/Menubar/Menubar";
 import { expectFunctionClassName, functionClassName } from "../test-utils/function-class-name";
 
 describe("keepRenderClassName (GEO-958)", () => {
@@ -64,5 +66,62 @@ describe("keepRenderClassName (GEO-958)", () => {
       </BaseTooltip.Root>,
     );
     expect(screen.getByRole("button", { name: "Save" }).className).toMatch(/=>/);
+  });
+});
+
+/*
+ * Every styled part that takes `render` (George: "a"). Each one has classes of its own, so
+ * before the fix Base UI joined `render={<Button className={fn} />}`'s function into the class
+ * attribute as source text. Unstyled ones (Dialog, AlertDialog, Drawer and Popover triggers
+ * and Close) pass the function through already.
+ */
+describe("styled triggers keep a render element's function className (GEO-958)", () => {
+  const cases: Array<[string, (el: React.ReactElement) => React.ReactElement]> = [
+    [
+      "Menu.Trigger",
+      (el) => (
+        <Menu.Root>
+          <Menu.Trigger render={el} />
+        </Menu.Root>
+      ),
+    ],
+    [
+      "Menu.SubmenuTrigger",
+      (el) => (
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Open</Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner>
+              <Menu.Popup>
+                <Menu.SubmenuRoot>
+                  <Menu.SubmenuTrigger render={el} />
+                </Menu.SubmenuRoot>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      ),
+    ],
+    [
+      "Menubar.Trigger",
+      (el) => (
+        <Menubar aria-label="App">
+          <Menubar.Menu>
+            <Menubar.Trigger render={el} />
+          </Menubar.Menu>
+        </Menubar>
+      ),
+    ],
+  ];
+
+  it.each(cases)("%s", (_name, make) => {
+    const fn = functionClassName<{ disabled: boolean }>();
+    render(make(<Button className={fn}>Target</Button>));
+    const target = document.querySelector(".sp-test-fn-class, [class*='=>']") as HTMLElement | null;
+    expect(target, "the element should carry the function's class").not.toBeNull();
+    // Called and applied, not stringified. (No Button class or attribute is asserted: the
+    // part's own classes, data-slot and data props win the merge, as intended.)
+    expectFunctionClassName(target!, fn, { state: { disabled: false } });
+    expect(target!.className).not.toMatch(/=>|function/);
   });
 });
