@@ -5,6 +5,7 @@ import { OTPField as BaseOTPField } from "@base-ui/react/otp-field";
 import { MinusIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
+import { useControlSize } from "../../lib/control-size";
 
 /* ============================================================
  * Helpers
@@ -77,7 +78,9 @@ export interface OTPFieldRootProps extends Omit<BaseRootProps, "length"> {
    * Default: "Character 2 of 6". Override to translate.
    */
   getSlotLabel?: (index: number, length: number) => string;
-  /** Slot size. Maps to the density-aware control-height tokens. Default: "md" */
+  /**
+   * Slot size. Maps to the density-aware control-height tokens. Defaults to the size of the nearest Form.Root, Field.Root or ButtonGroup that sets one, then "md".
+   */
   size?: OTPFieldSize;
   /** Join the slots in each group into one connected bar (Chakra `attached`). */
   attached?: boolean;
@@ -103,7 +106,7 @@ const Root = React.forwardRef<HTMLDivElement, OTPFieldRootProps>(
       groups,
       separator,
       getSlotLabel = defaultSlotLabel,
-      size = "md",
+      size: sizeProp,
       attached = false,
       valid = false,
       warning = false,
@@ -114,6 +117,8 @@ const Root = React.forwardRef<HTMLDivElement, OTPFieldRootProps>(
     },
     forwardedRef,
   ) => {
+    // The prop, else the nearest sized Form, Field or ButtonGroup, else md (GEO-989)
+    const size = useControlSize(sizeProp);
     const groupSum = groups?.reduce((a, b) => a + b, 0);
     const length = lengthProp ?? groupSum ?? 6;
     // `length` is authoritative: Base UI needs it to match the rendered slots, so groups that

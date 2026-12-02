@@ -43,6 +43,7 @@ import {
   type ComboboxVirtualListProps,
   type Sentinel,
 } from "./combobox-shared";
+import { ControlSizeContext, type ControlSize } from "../../lib/control-size";
 
 export type {
   ComboboxContentProps,
@@ -65,7 +66,7 @@ type BaseRootProps<Value, Multiple extends boolean | undefined> = React.Componen
 >;
 
 export interface ComboboxOwnProps<Value> {
-  /** Control and row size. Heights follow `data-density`. Default `md`. */
+  /** Control and row size. Heights follow `data-density`. Defaults to the size of the nearest Form.Root, Field.Root or ButtonGroup that sets one, then "md". */
   size?: ComboboxSize;
   /** Highlight style for rows. `subtle` (default) tints; `solid` fills with accent. */
   highlight?: ComboboxHighlight;
@@ -137,7 +138,7 @@ function Root<Value = any, Multiple extends boolean | undefined = false>(
   props: ComboboxRootProps<Value, Multiple>,
 ) {
   const {
-    size = "md",
+    size: sizeProp,
     highlight = "subtle",
     valid = false,
     warning = false,
@@ -191,6 +192,12 @@ function Root<Value = any, Multiple extends boolean | undefined = false>(
     children,
     ...rest
   } = props as ComboboxRootProps<any, boolean> & { locale?: Intl.LocalesArgument };
+  // The prop, else the nearest sized Form, Field or ButtonGroup, else md (GEO-989). A Field is
+  // usually inside the Root, so the Input reports the size it sees (`reportSize`) and that wins
+  // over what the Root inherited.
+  const inheritedSize = React.useContext(ControlSizeContext);
+  const [reportedSize, reportSize] = React.useState<ControlSize | undefined>(undefined);
+  const size = sizeProp ?? reportedSize ?? inheritedSize ?? "md";
 
   const isMultiple = !!multiple;
   const labels = React.useMemo(() => ({ ...defaultLabels, ...labelsProp }), [labelsProp]);
@@ -524,6 +531,7 @@ function Root<Value = any, Multiple extends boolean | undefined = false>(
   const ctx: ComboboxContextValue = {
     kind: "combobox",
     size,
+    reportSize,
     highlight,
     valid,
     warning,

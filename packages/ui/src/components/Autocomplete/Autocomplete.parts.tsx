@@ -36,6 +36,7 @@ import {
   type ComboboxSize,
   type ComboboxVirtualListProps,
 } from "../Combobox/combobox-shared";
+import { ControlSizeContext, type ControlSize } from "../../lib/control-size";
 
 export type AutocompleteContentProps = ComboboxContentProps;
 export type AutocompleteInputProps = ComboboxInputProps;
@@ -53,7 +54,7 @@ type BaseRootProps<Item> = Omit<BaseAutocomplete.Root.Props<Item>, "items"> & {
 };
 
 export interface AutocompleteOwnProps {
-  /** Control and row size. Heights follow `data-density`. Default `md`. */
+  /** Control and row size. Heights follow `data-density`. Defaults to the size of the nearest Form.Root, Field.Root or ButtonGroup that sets one, then "md". */
   size?: ComboboxSize;
   /** Highlight style for rows. `subtle` (default) tints; `solid` fills with accent. */
   highlight?: ComboboxHighlight;
@@ -96,7 +97,7 @@ export type AutocompleteRootProps<Item = any> = BaseRootProps<Item> & Autocomple
 
 function Root<Item = any>(props: AutocompleteRootProps<Item>) {
   const {
-    size = "md",
+    size: sizeProp,
     highlight = "subtle",
     valid = false,
     warning = false,
@@ -130,6 +131,12 @@ function Root<Item = any>(props: AutocompleteRootProps<Item>) {
     children,
     ...rest
   } = props as AutocompleteRootProps<any> & { locale?: Intl.LocalesArgument };
+  // The prop, else the nearest sized Form, Field or ButtonGroup, else md (GEO-989). A Field is
+  // usually inside the Root, so the Input reports the size it sees (`reportSize`) and that wins
+  // over what the Root inherited.
+  const inheritedSize = React.useContext(ControlSizeContext);
+  const [reportedSize, reportSize] = React.useState<ControlSize | undefined>(undefined);
+  const size = sizeProp ?? reportedSize ?? inheritedSize ?? "md";
 
   const labels = React.useMemo(() => ({ ...defaultLabels, ...labelsProp }), [labelsProp]);
   const [value, setValueState] = useControllableState<string>(
@@ -200,6 +207,7 @@ function Root<Item = any>(props: AutocompleteRootProps<Item>) {
   const ctx: ComboboxContextValue = {
     kind: "autocomplete",
     size,
+    reportSize,
     highlight,
     valid,
     warning,

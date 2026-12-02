@@ -3,6 +3,9 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NumberField, type NumberFieldRootProps, type NumberFieldGroupProps } from "./NumberField";
 import { Field } from "../Field/Field";
+import { Form } from "../Form/Form";
+import { ButtonGroup } from "../ButtonGroup/ButtonGroup";
+import { SizeProvider } from "../SizeProvider/SizeProvider";
 
 function Labelled({
   group,
@@ -484,5 +487,62 @@ describe("NumberField form reset keeps focus (GEO-979)", () => {
     resetForm();
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Quantity" })).toHaveValue("3"));
     expect(screen.getByRole("textbox", { name: "Quantity" })).toHaveFocus();
+  });
+});
+
+/* ============================================================
+ * Size cascade (GEO-989)
+ * ============================================================ */
+describe("NumberField size cascade", () => {
+  const sizeOf = (c: HTMLElement) =>
+    c.querySelector("[data-slot='number-field']")!.getAttribute("data-size");
+
+  it("takes a Form's size", () => {
+    const { container } = render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Labelled />
+      </Form.Root>,
+    );
+    expect(sizeOf(container)).toBe("lg");
+  });
+
+  it("a Field's size beats the Form's; its own prop beats both", () => {
+    const { container } = render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Field.Root size="sm">
+          <Field.Label>A</Field.Label>
+          <NumberField.Root>
+            <NumberField.Group />
+          </NumberField.Root>
+        </Field.Root>
+        <Field.Root size="sm">
+          <Field.Label>B</Field.Label>
+          <NumberField.Root size="md">
+            <NumberField.Group />
+          </NumberField.Root>
+        </Field.Root>
+      </Form.Root>,
+    );
+    const roots = container.querySelectorAll("[data-slot='number-field']");
+    expect(roots[0]).toHaveAttribute("data-size", "sm");
+    expect(roots[1]).toHaveAttribute("data-size", "md");
+  });
+
+  it("takes a ButtonGroup's and a SizeProvider's size", () => {
+    const { container } = render(
+      <SizeProvider size="sm">
+        <ButtonGroup.Root size="lg" aria-label="Qty">
+          <NumberField.Root aria-label="Qty">
+            <NumberField.Group />
+          </NumberField.Root>
+        </ButtonGroup.Root>
+        <NumberField.Root aria-label="Other">
+          <NumberField.Group />
+        </NumberField.Root>
+      </SizeProvider>,
+    );
+    const roots = container.querySelectorAll("[data-slot='number-field']");
+    expect(roots[0]).toHaveAttribute("data-size", "lg");
+    expect(roots[1]).toHaveAttribute("data-size", "sm");
   });
 });

@@ -1,5 +1,13 @@
 # Slider — Change Log
 
+## 2026-11-29 — Takes a container's size (GEO-989)
+
+- **Change:** the Root resolves `size` (track and thumb) with `useControlSize(prop)`. Spectrum S2 sizes its Slider from the Form; Ant, MUI and Mantine don't.
+- **Precedence.** Its own `size` wins. Otherwise the **nearest** Form.Root, Field.Root, ButtonGroup or SizeProvider that sets one decides, then md (George, GEO-954 precedence a). `lib/control-size.tsx` and its RESEARCH explain the shared approach.
+- **Decisions:** George approved scope as "sizes all a" (2026-11-29).
+- **Tests:** 2 cascade tests.
+- **Story:** "Size cascade". In Chromium the track and thumb are lg 8/24, sm 4/16 and md 6/20px.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 After a form reset, an uncontrolled Slider kept its changed value (on screen and in FormData), because our wrapper drives Base UI's Slider from its own state.

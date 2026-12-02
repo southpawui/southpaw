@@ -15,6 +15,7 @@ import { ButtonGroup } from "../ButtonGroup/ButtonGroup";
 import { Badge } from "../Badge/Badge";
 import { Button } from "../Button/Button";
 import { Field } from "../Field/Field";
+import { Form as FormKit } from "../Form/Form";
 
 const meta: Meta<typeof Toggle> = {
   title: "Components/Toggle",
@@ -384,6 +385,42 @@ export const Themes: Story = {
           </div>
         </div>
       ))}
+    </div>
+  ),
+};
+
+/* ============================================================
+ * SIZE CASCADE (GEO-989): Form → Field → the control's own size
+ * ============================================================ */
+
+export const SizeCascade: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on a Form.Root, Field.Root, ButtonGroup or SizeProvider is the default here; the nearest one wins, and the control's own `size` wins over all of them.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <FormKit.Root size="lg" aria-label="Size cascade" errorSummary={false}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Toggle label="From the Form (lg)" />
+          <Toggle label="Own size (sm)" size="sm" />
+        </div>
+        <Field.Root size="sm">
+          <Field.Label>In a Field with size=&quot;sm&quot;</Field.Label>
+          <div className="flex flex-wrap items-center gap-3">
+            <Toggle label="Field (sm)" />
+          </div>
+        </Field.Root>
+        <ButtonGroup.Root attached size="md" aria-label="Alignment">
+          <Toggle label="Group md" />
+          <Toggle label="Group md 2" />
+        </ButtonGroup.Root>
+      </FormKit.Root>
     </div>
   ),
 };

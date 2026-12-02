@@ -3,6 +3,7 @@ import { render, screen, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ToggleGroup } from "./ToggleGroup";
 import { Toggle } from "../Toggle/Toggle";
+import { Form } from "../Form/Form";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -453,5 +454,27 @@ describe("ToggleGroup form reset (GEO-979)", () => {
     await waitFor(() => expect(item("Right")).toHaveAttribute("aria-pressed", "false"));
     await new Promise((r) => setTimeout(r, 20));
     expect(group()).not.toHaveAttribute("data-indicator");
+  });
+});
+
+/* ============================================================
+ * Size cascade (GEO-989)
+ * ============================================================ */
+describe("ToggleGroup size cascade", () => {
+  const cls = (name: string) => screen.getByRole("button", { name }).className;
+
+  it("an unsized group's Toggles take the Form's size; a sized group wins", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <ToggleGroup.Root aria-label="Unsized">
+          <Toggle value="a" label="Inherits" />
+        </ToggleGroup.Root>
+        <ToggleGroup.Root aria-label="Sized" size="sm">
+          <Toggle value="b" label="Group sm" />
+        </ToggleGroup.Root>
+      </Form.Root>,
+    );
+    expect(cls("Inherits")).toContain("h-[var(--sp-control-height-lg)]");
+    expect(cls("Group sm")).toContain("h-[var(--sp-control-height-sm)]");
   });
 });

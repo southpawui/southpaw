@@ -1,5 +1,10 @@
 # ToggleGroup — Change Log
 
+## 2026-12-02 — Toggles take a container's size (GEO-989)
+
+- **No code change.** ToggleGroup already passes its own `size` to its Toggles through ButtonGroupContext. When the group has no size, a Toggle now falls through to the nearest sized Form.Root, Field.Root or SizeProvider (Toggle's change).
+- **Test:** an unsized group in an lg Form gives lg Toggles, and a group with `size="sm"` wins over the Form.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 A ToggleGroup with a `name` kept its changed selection after a form reset (`form.reset()`, `<button type="reset">`, or React 19's automatic reset after a successful `action`), on screen and in FormData: its hidden inputs are `type="hidden"`, which a reset doesn't change.

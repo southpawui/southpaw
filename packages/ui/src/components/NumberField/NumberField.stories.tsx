@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { HashIcon, ThermometerIcon } from "@phosphor-icons/react";
 import { NumberField, type NumberFieldRootProps, type NumberFieldGroupProps } from "./NumberField";
 import { Field } from "../Field/Field";
+import { Form } from "../Form/Form";
 
 const meta: Meta = {
   title: "Components/NumberField",
@@ -442,6 +443,46 @@ export const Composition: Story = {
           <NumberField.Group inputProps={{ "aria-label": "Page number" }} />
         </NumberField.Root>
       </div>
+    </div>
+  ),
+};
+
+/* ============================================================
+ * SIZE CASCADE (GEO-989): Form → Field → the control's own size
+ * ============================================================ */
+
+export const SizeCascade: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on a Form.Root, Field.Root, ButtonGroup or SizeProvider is the default here; the nearest one wins, and the control's own `size` wins over all of them.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <Form.Root size="lg" aria-label="Size cascade" errorSummary={false}>
+        <Field.Root>
+          <Field.Label>From the Form (lg)</Field.Label>
+          <NumberField.Root defaultValue={1}>
+            <NumberField.Group />
+          </NumberField.Root>
+        </Field.Root>
+        <Field.Root size="sm">
+          <Field.Label>Field override (sm)</Field.Label>
+          <NumberField.Root defaultValue={1}>
+            <NumberField.Group />
+          </NumberField.Root>
+        </Field.Root>
+        <Field.Root size="sm">
+          <Field.Label>Own size inside the sm Field (md)</Field.Label>
+          <NumberField.Root defaultValue={1} size="md">
+            <NumberField.Group />
+          </NumberField.Root>
+        </Field.Root>
+      </Form.Root>
     </div>
   ),
 };

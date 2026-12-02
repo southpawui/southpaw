@@ -4,6 +4,9 @@ import { render, screen, act, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Toggle } from "./Toggle";
 import { ButtonGroup } from "../ButtonGroup/ButtonGroup";
+import { Form } from "../Form/Form";
+import { Field } from "../Field/Field";
+import { SizeProvider } from "../SizeProvider/SizeProvider";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -395,5 +398,47 @@ describe("Toggle form reset (GEO-979)", () => {
     resetForm();
     await waitFor(() => expect(toggle("Bold")).toHaveAttribute("aria-pressed", "false"));
     expect(toggle("Bold")).toHaveFocus();
+  });
+});
+
+/* ============================================================
+ * Size cascade (GEO-989)
+ * ============================================================ */
+describe("Toggle size cascade", () => {
+  const cls = (name: string) => screen.getByRole("button", { name }).className;
+
+  it("takes a Form's and a Field's size; its own prop wins", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Toggle label="Form" />
+        <Field.Root size="sm">
+          <Toggle label="Field" />
+          <Toggle label="Prop" size="md" />
+        </Field.Root>
+      </Form.Root>,
+    );
+    expect(cls("Form")).toContain("h-[var(--sp-control-height-lg)]");
+    expect(cls("Field")).toContain("h-[var(--sp-control-height-sm)]");
+    expect(cls("Prop")).toMatch(/h-\[var\(--sp-control-height\)\]/);
+  });
+
+  it("a ButtonGroup's size beats the Form's", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <ButtonGroup.Root size="sm" aria-label="Format">
+          <Toggle label="Bold" />
+        </ButtonGroup.Root>
+      </Form.Root>,
+    );
+    expect(cls("Bold")).toContain("h-[var(--sp-control-height-sm)]");
+  });
+
+  it("an icon-only Toggle is square at a SizeProvider's height", () => {
+    render(
+      <SizeProvider size="lg">
+        <Toggle size="icon" aria-label="Pin" icon={<svg />} />
+      </SizeProvider>,
+    );
+    expect(cls("Pin")).toContain("w-[var(--sp-control-height-lg)]");
   });
 });

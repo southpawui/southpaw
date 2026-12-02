@@ -15,6 +15,7 @@ import { ScrollArea } from "../ScrollArea/ScrollArea";
 import { Spinner } from "../Spinner/Spinner";
 import { Button } from "../Button/Button";
 import { Tooltip } from "../Tooltip/Tooltip";
+import { useReportControlSize } from "../../lib/control-size";
 
 /* ============================================================
  * Shared building blocks for Combobox and Autocomplete.
@@ -170,6 +171,8 @@ export function defaultItemLabel(item: unknown): string {
 export interface ComboboxContextValue {
   kind: ComboboxKind;
   size: ComboboxSize;
+  /** The Input reports the size its Field gives it (GEO-989) */
+  reportSize?: (size: "sm" | "md" | "lg" | undefined) => void;
   highlight: ComboboxHighlight;
   valid: boolean;
   warning: boolean;
@@ -715,6 +718,7 @@ export function createInput(kind: ComboboxKind) {
       forwardedRef,
     ) => {
       const ctx = useComboboxContext(`${kindName(kind)}.Input`);
+      useReportControlSize(ctx.reportSize);
       const inputRef = React.useRef<HTMLInputElement>(null);
       const ref = useMergedRef(forwardedRef, inputRef);
       const hintId = React.useId();

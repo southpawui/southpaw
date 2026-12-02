@@ -1,5 +1,14 @@
 # NumberField — Change Log
 
+## 2026-11-29 — Takes a container's size (GEO-989)
+
+- **Change:** the Root resolves `size` with `useControlSize(prop)`, where it used to default to md.
+- **Precedence.** Its own `size` wins. Otherwise the **nearest** Form.Root, Field.Root, ButtonGroup or SizeProvider that sets one decides, then md (George, GEO-954 precedence a). `lib/control-size.tsx` and its RESEARCH explain the shared approach.
+- **Decisions:** George approved scope as "sizes all a" (2026-11-29).
+- **ButtonGroup:** a NumberField in a sized ButtonGroup now matches the group's height.
+- **Tests:** 3 cascade tests (Form; Field over Form and prop over both; ButtonGroup and SizeProvider).
+- **Story:** "Size cascade". In Chromium the group heights are lg 48, sm 32 and md 40px.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 After a form reset, an uncontrolled NumberField kept its typed value.

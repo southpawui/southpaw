@@ -1,5 +1,16 @@
 # Button — Change Log
 
+## 2026-11-29 — Takes a container's size (GEO-989)
+
+- **Change:** the size order is now the prop, then the ButtonGroup, then the nearest sized Form.Root, Field.Root or SizeProvider (read from `ControlSizeContext`), then md. Ant, Spectrum S2 and Carbon size Buttons from the Form; MUI and Mantine don't.
+- **Effect:** in an lg Form, `Form.Submit` is lg.
+- **Icon-only buttons** are square at the same inherited height (`squareSize`). Before, only a ButtonGroup's size reached them.
+- **Unaffected:** inline Button addons that set their own height in `className`, such as the Input password toggle and story addons, keep that height.
+- **Decisions:** George approved this as "sizes all a", 2a (2026-11-29).
+- **Tests:** 3 cascade tests (Form and Field with the prop winning; a ButtonGroup inside a Form wins; icon-only square from a SizeProvider).
+- **Story:** "Size cascade". In Chromium, Form lg is 48px at 16px text, `Form.Submit` is 48px, Field sm is 32px at 14px, and the icon button is 32px. The icon button is a Phosphor `DotsThree` named by its Tooltip (`type="label"`, "More options"), following the rule that every icon-only button gets a Tooltip.
+  - **Fixed after the first verify.** The first build used a "⋯" glyph with `srOnly`. That gave a label-content-name-mismatch inconclusive and a contrast one, and broke the Tooltip rule. Verify now has nothing flagged.
+
 ## 2026-11-28 — Not-allowed and progress cursors when disabled or loading (GEO-978)
 
 George chose cursor option (a): fix it in Button.

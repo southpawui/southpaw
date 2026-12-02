@@ -6,6 +6,22 @@ Shares Combobox's code (combobox-shared.tsx); see Combobox/LOG.md for the same f
 
 Autocomplete is built together with Combobox (GEO-934) and shares its styling module. The full history and decisions are in [Combobox/LOG.md](../Combobox/LOG.md). Entries here cover only what is specific to Autocomplete.
 
+## 2026-11-29 — Takes a container's size (GEO-989)
+
+- **Change:** the Root resolves `size` as: its prop, then the size the Input reports, then what the Root inherited, then md.
+- **Why the Input reports its size.** The Field usually sits _inside_ the Root (`<Root><Field.Root size="sm"><Input/>`), so the Root can't see it. The Input calls `useReportControlSize(ctx.reportSize)` (lib), and the Root uses that ahead of its own inherited size. That way the portalled list matches the input.
+  - A Field between the Root and the Input is nearer than anything above the Root, so nearest-wins still holds.
+  - It uses a layout effect, so there's no flash on the client. On the server the first render uses the inherited size.
+- **Precedence.** Its own `size` wins. Otherwise the **nearest** Form.Root, Field.Root, ButtonGroup or SizeProvider that sets one decides, then md (George, GEO-954 precedence a). `lib/control-size.tsx` and its RESEARCH explain the shared approach.
+- **Decisions:** George approved scope as "sizes all a" (2026-11-29).
+- **Shared file (combobox-shared, also edited by L4's GEO-958):** three small edits. An optional `reportSize` field on the context type, the `useReportControlSize` call in the Input, and its import.
+- **Tests:** 4 cascade tests:
+  - Form, on the control and the popup;
+  - a Field inside the Root, on the control and the popup. This one fails without the report.
+  - the prop over the Field and Form;
+  - SizeProvider.
+- **Story:** "Size cascade". In Chromium the controls are lg 48, sm 32 and md 40px. When opened, the popup's `data-size` matches, and its rows are 40, 28 and 32px.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Autocomplete.parts.tsx` (`"use client"`, one named export per part). `Autocomplete.tsx` is now a server-safe entry that rebuilds the `Autocomplete` namespace and re-exports its types and helpers, so `<Autocomplete.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

@@ -410,3 +410,37 @@ export const Composition: Story = {
     </Field.Root>
   ),
 };
+
+/* ============================================================
+ * SIZE CASCADE (GEO-989): Form → Field → the control's own size
+ * ============================================================ */
+
+export const SizeCascade: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on a Form.Root, Field.Root, ButtonGroup or SizeProvider is the default here; the nearest one wins, and the control's own `size` wins over all of them.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <Form.Root size="lg" aria-label="Size cascade" errorSummary={false}>
+        <Field.Root>
+          <Field.Label>From the Form (lg)</Field.Label>
+          <OTPField.Root length={6} groups={[3, 3]} />
+        </Field.Root>
+        <Field.Root size="sm">
+          <Field.Label>Field override (sm)</Field.Label>
+          <OTPField.Root length={6} groups={[3, 3]} />
+        </Field.Root>
+        <Field.Root size="sm">
+          <Field.Label>Own size inside the sm Field (md)</Field.Label>
+          <OTPField.Root length={6} groups={[3, 3]} size="md" />
+        </Field.Root>
+      </Form.Root>
+    </div>
+  ),
+};

@@ -14,6 +14,7 @@ import { Button } from "../Button/Button";
 import { Dialog } from "../Dialog/Dialog";
 import { ScrollArea } from "../ScrollArea/ScrollArea";
 import { Kbd } from "../Kbd/Kbd";
+import { Form } from "../Form/Form";
 
 const meta: Meta = {
   title: "Components/Autocomplete",
@@ -602,6 +603,43 @@ export const Themes: Story = {
           </div>
         </div>
       ))}
+    </div>
+  ),
+};
+
+/* ============================================================
+ * SIZE CASCADE (GEO-989): Form → Field → the control's own size
+ * ============================================================ */
+
+export const SizeCascade: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on a Form.Root, Field.Root, ButtonGroup or SizeProvider is the default here; the nearest one wins, and the control's own `size` wins over all of them.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <Form.Root size="lg" aria-label="Size cascade" errorSummary={false}>
+        {(
+          [
+            ["From the Form (lg)", undefined, undefined],
+            ["Field override (sm)", "sm", undefined],
+            ["Own size inside the sm Field (md)", "sm", "md"],
+          ] as const
+        ).map(([label, field, own]) => (
+          <Autocomplete.Root key={label} items={tags} size={own}>
+            <Field.Root size={field}>
+              <Field.Label>{label}</Field.Label>
+              <Autocomplete.Input placeholder="Search…" />
+            </Field.Root>
+            <Autocomplete.Content />
+          </Autocomplete.Root>
+        ))}
+      </Form.Root>
     </div>
   ),
 };
