@@ -23,6 +23,22 @@ export function useControlSize(prop?: ControlSize): ControlSize {
   return prop ?? inherited ?? "md";
 }
 
+const useIsoLayoutEffect = typeof window !== "undefined" ? React.useLayoutEffect : React.useEffect;
+
+/**
+ * For compound controls whose Root sits outside the Field (Combobox, Autocomplete: `<Root>
+ * <Field.Root size="sm"> <Input/> …`). The part inside the Field reports the size it sees, and
+ * the Root uses it ahead of what the Root itself inherited, so the portalled list matches the
+ * input. Nearest still wins: a Field between the Root and the input is nearer than anything
+ * above the Root.
+ */
+export function useReportControlSize(report?: (size: ControlSize | undefined) => void) {
+  const local = React.useContext(ControlSizeContext);
+  useIsoLayoutEffect(() => {
+    report?.(local);
+  }, [report, local]);
+}
+
 /**
  * For containers. With a `size`, it becomes the default for every control inside; without one,
  * the container passes on whatever it inherited.
