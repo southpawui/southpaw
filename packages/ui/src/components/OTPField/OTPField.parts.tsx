@@ -49,7 +49,8 @@ const sizeVar: Record<OTPFieldSize, string> = {
 };
 
 const textSize: Record<OTPFieldSize, string> = {
-  sm: "text-sm",
+  // Touch (coarse pointer): 16px, so iOS doesn't zoom the page on focus (GEO-992)
+  sm: "text-sm pointer-coarse:text-base",
   md: "text-lg",
   lg: "text-xl",
 };

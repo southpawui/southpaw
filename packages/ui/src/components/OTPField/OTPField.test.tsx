@@ -310,3 +310,22 @@ describe("OTPField size cascade", () => {
     expect(root(container)).toHaveAttribute("data-size", "sm");
   });
 });
+
+/* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. Measured in
+   Playwright with a coarse pointer; here, the class that does it is on the element. */
+describe("OTPField text size on touch (GEO-992)", () => {
+  it("sm: 14px, 16px with a coarse pointer", () => {
+    const { container } = render(<Labelled length={4} size="sm" />);
+    for (const slot of slots(container)) {
+      expect(slot).toHaveClass("text-sm", "pointer-coarse:text-base");
+    }
+  });
+
+  it("md and lg are already over 16px", () => {
+    const { container } = render(<Labelled length={4} />);
+    for (const slot of slots(container)) {
+      expect(slot).toHaveClass("text-lg");
+      expect(slot).not.toHaveClass("pointer-coarse:text-base");
+    }
+  });
+});
