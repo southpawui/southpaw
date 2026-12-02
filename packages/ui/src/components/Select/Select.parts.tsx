@@ -132,8 +132,9 @@ const Trigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
           cn(
             "bg-surface-base text-fg-default inline-flex h-[var(--sp-select-height)] w-full items-center justify-between gap-2 rounded-[var(--sp-nested-radius,var(--radius-DEFAULT))] px-3",
             triggerHeight[size],
-            // lg: text-base, like Input, NumberField and Button
-            size === "lg" ? "text-base" : "text-sm",
+            // lg: text-base, like Input, NumberField and Button. Touch: 16px at sm and md too, to
+            // match an Input beside it (GEO-992; a button, so no zoom of its own)
+            size === "lg" ? "text-base" : "pointer-coarse:text-base text-sm",
             "border-border-control border-2",
             "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
             "hover:border-fg-muted",
