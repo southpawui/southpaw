@@ -5,6 +5,8 @@ import userEvent from "@testing-library/user-event";
 import { Combobox, type ComboboxRootProps } from "./Combobox";
 import { Field } from "../Field/Field";
 import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
+import { Form } from "../Form/Form";
+import { SizeProvider } from "../SizeProvider/SizeProvider";
 
 const fruits = ["Apple", "Apricot", "Banana", "Cherry", "Mango"];
 
@@ -734,5 +736,62 @@ describe("Combobox function className (GEO-958)", () => {
     } finally {
       window.matchMedia = original;
     }
+  });
+});
+
+/* ============================================================
+ * Size cascade (GEO-989)
+ * ============================================================ */
+describe("Combobox size cascade", () => {
+  const control = () => document.querySelector("[data-slot='combobox-control']")!;
+  const popup = () => document.querySelector("[data-slot='combobox-popup']")!;
+
+  it("takes a Form's size, on the control and the popup rows", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Harness defaultOpen />
+      </Form.Root>,
+    );
+    expect(control()).toHaveAttribute("data-size", "lg");
+    expect(popup()).toHaveAttribute("data-size", "lg");
+  });
+
+  it("a Field inside the Root sizes it (the Input reports it), and the popup follows", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Combobox.Root items={["a", "b"]} defaultOpen>
+          <Field.Root size="sm">
+            <Field.Label>Fruit</Field.Label>
+            <Combobox.Input />
+          </Field.Root>
+          <Combobox.Content />
+        </Combobox.Root>
+      </Form.Root>,
+    );
+    expect(control()).toHaveAttribute("data-size", "sm");
+    expect(popup()).toHaveAttribute("data-size", "sm");
+  });
+
+  it("its own size beats a Field and a Form", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Combobox.Root items={["a"]} size="md">
+          <Field.Root size="sm">
+            <Field.Label>Fruit</Field.Label>
+            <Combobox.Input />
+          </Field.Root>
+        </Combobox.Root>
+      </Form.Root>,
+    );
+    expect(control()).toHaveAttribute("data-size", "md");
+  });
+
+  it("takes a SizeProvider's size", () => {
+    render(
+      <SizeProvider size="sm">
+        <Harness />
+      </SizeProvider>,
+    );
+    expect(control()).toHaveAttribute("data-size", "sm");
   });
 });
