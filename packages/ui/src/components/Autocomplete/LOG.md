@@ -1,5 +1,12 @@
 # Autocomplete — Change Log
 
+## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
+
+iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.
+
+- **Changed:** shares Combobox's control (combobox-shared.tsx), so the input is 16px on touch at `sm` and `md`.
+- **Test:** the control carries the class. Fails without the change.
+
 ## 2026-11-29 — A state-function className is kept (GEO-958)
 
 Shares Combobox's code (combobox-shared.tsx); see Combobox/LOG.md for the same fixes: Input `controlProps`, `positionerProps`, `scrollAreaProps` and its `viewportProps`, and the full-screen input's className.
