@@ -14,6 +14,7 @@ import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
 import { useFormResetKey } from "../../lib/use-form-reset";
 import { Spinner } from "../Spinner/Spinner";
+import { useControlSize } from "../../lib/control-size";
 
 /* ============================================================
  * Types + context
@@ -59,7 +60,9 @@ function isDev(): boolean {
  * ============================================================ */
 
 export interface NumberFieldRootProps extends React.ComponentProps<typeof BaseNumberField.Root> {
-  /** Control height. Maps to the density-aware control-height tokens. Default: "md" */
+  /**
+   * Control height. Maps to the density-aware control-height tokens. Defaults to the size of the nearest Form.Root, Field.Root or ButtonGroup that sets one, then "md".
+   */
   size?: NumberFieldSize;
   /**
    * Stepper button layout. Default: "end".
@@ -85,7 +88,7 @@ const Root = React.forwardRef<HTMLDivElement, NumberFieldRootProps>(
   (
     {
       className,
-      size = "md",
+      size: sizeProp,
       controls = "end",
       valid = false,
       warning = false,
@@ -95,6 +98,8 @@ const Root = React.forwardRef<HTMLDivElement, NumberFieldRootProps>(
     },
     ref,
   ) => {
+    // The prop, else the nearest sized Form, Field or ButtonGroup, else md (GEO-989)
+    const size = useControlSize(sizeProp);
     const ctx = React.useMemo(
       () => ({ size, controls, valid, warning, loading, selectOnFocus }),
       [size, controls, valid, warning, loading, selectOnFocus],
