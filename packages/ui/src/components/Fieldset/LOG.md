@@ -1,5 +1,12 @@
 # Fieldset — Change Log
 
+## 2026-11-29 — A state-function className is kept (GEO-958)
+
+Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`).
+
+- **Root** merged `className` with `cn()`. It now uses `mergeClassName`, so a function gets Fieldset's state (`disabled`) and its result lands next to Southpaw's classes.
+- **Test:** a function className is called with `{ disabled: true }`, and its class and `rounded-lg` are both on the fieldset. It fails on the previous code.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Fieldset.parts.tsx` (`"use client"`, one named export per part). `Fieldset.tsx` is now a server-safe entry that rebuilds the `Fieldset` namespace and re-exports its types and helpers, so `<Fieldset.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.
