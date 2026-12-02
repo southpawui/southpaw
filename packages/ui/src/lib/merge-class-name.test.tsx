@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { mergeClassName, resolveClassName } from "./merge-class-name";
+import { mapClassNameState, mergeClassName, resolveClassName } from "./merge-class-name";
 import { Checkbox } from "../components/Checkbox/Checkbox";
 import { Switch } from "../components/Switch/Switch";
 import { Field } from "../components/Field/Field";
@@ -24,6 +24,17 @@ describe("mergeClassName / resolveClassName", () => {
     const fn = mergeClassName<{ open: boolean }>("base", (s) => (s.open ? "is-open" : "is-closed"));
     expect(typeof fn).toBe("function");
     expect((fn as (s: { open: boolean }) => string)({ open: true })).toBe("base is-open");
+  });
+
+  it("mapClassNameState calls a function with the mapped state, and passes strings through", () => {
+    const mapped = mapClassNameState<{ value: string[] }, { open: boolean }>(
+      (s) => (s.open ? "is-open" : "is-closed"),
+      (s) => ({ open: s.value.length > 0 }),
+    );
+    expect((mapped as (s: { value: string[] }) => string)({ value: ["a"] })).toBe("is-open");
+    expect((mapped as (s: { value: string[] }) => string)({ value: [] })).toBe("is-closed");
+    expect(mapClassNameState("plain", () => ({}))).toBe("plain");
+    expect(mapClassNameState(undefined, () => ({}))).toBeUndefined();
   });
 
   it("resolveClassName returns the string for a state", () => {

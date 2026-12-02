@@ -35,3 +35,16 @@ export function resolveClassName<State>(
 ): string | undefined {
   return typeof className === "function" ? className(state) : className;
 }
+
+/**
+ * Re-target a className written for one part's state onto a part with a different state: a
+ * function is called with the state `toState` builds from the rendering part's state. For a
+ * part that renders as another component in some layouts (NavigationMenu's drawer uses
+ * Accordion parts), so the consumer's function still gets the state its type promises.
+ */
+export function mapClassNameState<From, To>(
+  className: string | StateClassName<To> | undefined,
+  toState: (state: From) => To,
+): string | StateClassName<From> | undefined {
+  return typeof className === "function" ? (state: From) => className(toState(state)) : className;
+}

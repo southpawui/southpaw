@@ -2,6 +2,24 @@
 
 Changes that apply across the package, not to one component. Each component's own `LOG.md` records its own changes.
 
+## 2026-11-29 — Function className kept everywhere it was dropped (GEO-958)
+
+- **Already in place:** `lib/merge-class-name` (`mergeClassName`, `resolveClassName`) and its family tests.
+- **Audit:** `cn()` accepts a function without a type error, because clsx's `ClassValue` includes `Record<string, any>`. With `cn` temporarily typed to reject function arguments, `tsc` listed 4 sites. A grep found the `className as string` casts that hide the rest. A JSX scan for `className` set before an undestructured spread found nothing new.
+- **Fixed:** 17 parts in 6 components: Fieldset.Root, Switch.Thumb, Menu's 5 items, NavigationMenu's List, Item, Trigger, Content and Link (desktop and stacked), 5 Combobox/Autocomplete slots, and CopyButton. Plus Tooltip.Trigger's `render` element. There are no `className as string` casts left.
+- **New in lib:**
+  - `mapClassNameState`: re-targets a className written for one part's state onto a part with another state (NavigationMenu's drawer).
+  - `keepRenderClassName`: keeps a `render` element's function className instead of letting Base UI stringify it.
+- **Test helper:** `src/test-utils/function-class-name.ts` (`functionClassName`, `expectFunctionClassName`). A recording className function, and an assertion that it was called with the expected state and that its class sits next to the base class.
+- **After rebasing onto GEO-954 (a083d54):**
+  - Input.Phone and Input.Card replaced their width with any consumer className. Fixed; see Input/LOG.md.
+  - Field (Error included), Form.Root, ButtonGroup and lib/control-size: checked, no change needed. They already use `mergeClassName`, or have no className.
+- **Every styled trigger (George: "a"):** `keepRenderClassName` is now on 10 more parts, which an exhaustive render sweep of every trigger and close part found to be affected. They're Accordion, Collapsible, ContextMenu, Menu (also covering Menubar), Menu's submenu, NavigationMenu, PreviewCard and Select triggers, and the Dialog and Drawer CloseButtons. There's one parametrised test per part, each failing on the previous code.
+- **Combobox full screen (George: "a"):** `controlProps` reach the field button, and a function className gets the inline control's state shape, through `mapClassNameState`. The mapping is in Combobox/LOG.md.
+- **Test helper:** `base` is now optional in `expectFunctionClassName`, because a part's own layout classes can override a Button's through tailwind-merge, as intended.
+- **Sign-off /improve** (1 finding, fixed): `keepRenderClassName` put the part's classes _before_ the element's function result. Base UI joins a string render-element className as "element, then part", so in a conflict the part wins. With a function the element won instead, so the same classes styled differently depending on their form. The order now matches Base UI. Test: string and function forms give identical classes with a conflicting `px-*`; it fails on the previous order. Checked and unchanged: the mergeProps and ref handling (as Base UI's own render merge), the Combobox controlProps spread (the button's own props win), the NavigationMenu and Combobox state mappings (typed), and no `cn()` call or cast bypasses the guard.
+- **`cn` type guard** (George: "guard a"): `lib/cn.ts` now rejects a function argument at the type level, through a mapped tuple type. Runtime is unchanged. With it on, `tsc` finds no remaining site, and there are no `className as string` casts left. `lib/cn.test.ts` holds a `@ts-expect-error` check, so removing the guard fails typecheck.
+
 ## 2026-11-28 — Form reset for controls that keep state (GEO-979)
 
 - **`lib/use-form-reset.tsx`** (`useFormResetKey`, `FormResetOwner`): Base UI 1.9 keeps a control's value in React state, and a native form reset (`form.reset()`, `<button type="reset">`, or React 19's reset after a successful `action`) doesn't touch it (mui/base-ui#6206, #1346).
