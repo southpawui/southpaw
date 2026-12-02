@@ -6,6 +6,7 @@ import { Spinner } from "../Spinner/Spinner";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { ButtonGroupContext } from "../ButtonGroup/context";
+import { ControlSizeContext } from "../../lib/control-size";
 
 export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton>, "color"> {
   /** Visible text label. Use this or children — label takes precedence. */
@@ -14,7 +15,10 @@ export interface ButtonProps extends Omit<React.ComponentProps<typeof BaseButton
   variant?: "solid" | "outline" | "ghost";
   /** Color intent */
   color?: "default" | "brand" | "danger" | "inverse";
-  /** Size — "icon" renders a square button */
+  /**
+   * Size — "icon" renders a square button. Defaults to the ButtonGroup size, then the nearest
+   * sized Form.Root or Field.Root, then "md".
+   */
   size?: "sm" | "md" | "lg" | "icon";
   /** Icon element to render alongside or instead of text */
   icon?: React.ReactNode;
@@ -100,7 +104,12 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const group = React.useContext(ButtonGroupContext);
     const variant = variantProp ?? group?.variant ?? "solid";
     const color = colorProp ?? group?.color ?? "default";
-    const size = sizeProp ?? group?.size ?? "md";
+    // The prop, then the ButtonGroup, then the nearest sized Form or Field (GEO-989; Ant, S2,
+    // Carbon), then md. A ButtonGroup also provides the shared size, so the order holds inside one.
+    const inherited = React.useContext(ControlSizeContext);
+    const size = sizeProp ?? group?.size ?? inherited ?? "md";
+    // Icon-only buttons are square at the inherited height
+    const squareSize = group?.size ?? inherited ?? "md";
     const disabled = Boolean(group?.disabled) || disabledProp;
     // Inactive only applies while the button isn't genuinely disabled or loading.
     const isInactive = inactive && !disabled && !loading;
@@ -168,15 +177,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
               : colorVariantClasses[color]?.[variant],
 
             // Sizes (density-aware) — tighten padding on icon side
-            // Icon-only buttons are square; inside a sized ButtonGroup they match its height.
+            // Icon-only buttons are square; inside a sized ButtonGroup, Form or Field they match
+            // its height.
             isIconOnly &&
-              group?.size === "sm" &&
+              squareSize === "sm" &&
               "h-[var(--sp-control-height-sm)] w-[var(--sp-control-height-sm)]",
             isIconOnly &&
-              group?.size === "lg" &&
+              squareSize === "lg" &&
               "h-[var(--sp-control-height-lg)] w-[var(--sp-control-height-lg)]",
             isIconOnly &&
-              (group?.size ?? "md") === "md" &&
+              squareSize === "md" &&
               "h-[var(--sp-control-height)] w-[var(--sp-control-height)]",
             size === "sm" && !hasIcon && "h-[var(--sp-control-height-sm)] px-3 text-sm",
             size === "sm" && iconStart && "h-[var(--sp-control-height-sm)] pl-2 pr-3 text-sm",

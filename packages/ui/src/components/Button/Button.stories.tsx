@@ -7,6 +7,10 @@ import {
   TrashIcon,
   GearSixIcon,
 } from "@phosphor-icons/react";
+import { Form } from "../Form/Form";
+import { Field } from "../Field/Field";
+import { Tooltip } from "../Tooltip/Tooltip";
+import { DotsThreeIcon } from "@phosphor-icons/react";
 
 const meta: Meta<typeof Button> = {
   title: "Components/Button",
@@ -265,6 +269,51 @@ export const Themes: Story = {
           </div>
         </div>
       ))}
+    </div>
+  ),
+};
+
+/* ============================================================
+ * SIZE CASCADE (GEO-989): Form → Field → the control's own size
+ * ============================================================ */
+
+export const SizeCascade: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on a Form.Root, Field.Root, ButtonGroup or SizeProvider is the default here; the nearest one wins, and the control's own `size` wins over all of them.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <Form.Root size="lg" aria-label="Size cascade" errorSummary={false}>
+        <p className="text-fg-muted text-sm">Buttons follow the nearest sized container.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button>From the Form (lg)</Button>
+          <Button size="sm" variant="outline">
+            Own size (sm)
+          </Button>
+        </div>
+        <Field.Root size="sm">
+          <Field.Label>In a Field with size=&quot;sm&quot;</Field.Label>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="outline">Field (sm)</Button>
+            {/* Icon-only: named by its Tooltip (every icon-only button gets one) */}
+            <Tooltip.Root type="label">
+              <Tooltip.Trigger
+                render={
+                  <Button size="icon" variant="ghost" icon={<DotsThreeIcon aria-hidden="true" />} />
+                }
+              />
+              <Tooltip.Content>More options</Tooltip.Content>
+            </Tooltip.Root>
+          </div>
+        </Field.Root>
+        <Form.Submit>Submit (lg)</Form.Submit>
+      </Form.Root>
     </div>
   ),
 };

@@ -2,6 +2,10 @@ import { vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Button } from "./Button";
+import { Form } from "../Form/Form";
+import { Field } from "../Field/Field";
+import { ButtonGroup } from "../ButtonGroup/ButtonGroup";
+import { SizeProvider } from "../SizeProvider/SizeProvider";
 
 describe("Button", () => {
   it("renders with children", () => {
@@ -226,5 +230,48 @@ describe("Button cursor when it can't be pressed (GEO-978)", () => {
     expect(onClick).not.toHaveBeenCalled();
     expect(enabled!.className).toMatch(/(^|\s)hover:/);
     expect(enabled).toHaveClass("cursor-pointer", "active:scale-[var(--sp-scale-press)]");
+  });
+});
+
+/* ============================================================
+ * Size cascade (GEO-989; Ant, Spectrum S2 and Carbon size Buttons from the Form)
+ * ============================================================ */
+describe("Button size cascade", () => {
+  const h = (name: string) => screen.getByRole("button", { name }).className;
+
+  it("takes a Form's and a Field's size; its own prop wins", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Button>Form</Button>
+        <Field.Root size="sm">
+          <Button>Field</Button>
+          <Button size="md">Prop</Button>
+        </Field.Root>
+      </Form.Root>,
+    );
+    expect(h("Form")).toContain("h-[var(--sp-control-height-lg)]");
+    expect(h("Field")).toContain("h-[var(--sp-control-height-sm)]");
+    expect(h("Prop")).toMatch(/h-\[var\(--sp-control-height\)\]/);
+  });
+
+  it("a ButtonGroup inside a Form wins (nearest)", () => {
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <ButtonGroup.Root size="sm" aria-label="Actions">
+          <Button>In group</Button>
+        </ButtonGroup.Root>
+      </Form.Root>,
+    );
+    expect(h("In group")).toContain("h-[var(--sp-control-height-sm)]");
+  });
+
+  it("an icon-only Button is square at the inherited height", () => {
+    render(
+      <SizeProvider size="lg">
+        <Button size="icon" srOnly="Close" icon={<svg />} />
+      </SizeProvider>,
+    );
+    expect(h("Close")).toContain("w-[var(--sp-control-height-lg)]");
+    expect(h("Close")).toContain("h-[var(--sp-control-height-lg)]");
   });
 });
