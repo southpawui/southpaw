@@ -1,5 +1,23 @@
 # Combobox — Change Log
 
+## 2026-11-29 — A state-function className is kept (GEO-958)
+
+Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`). Combobox and Autocomplete share this code (combobox-shared.tsx).
+
+- **Input `controlProps.className`** went through an untyped `cn()`. **`positionerProps.className`**, **`scrollAreaProps.className`** and **`scrollAreaProps.viewportProps.className`** used `as string` casts. All four now use `mergeClassName`, so each reaches its Base UI part (or Southpaw's ScrollArea, which already merges it) as a function.
+- **Full screen:** the real input moves to the sheet's header, but its `className` was left out of the handoff, so the sheet's input lost it (even a string). It now goes with it and is merged with `mergeClassName`, not `as string`.
+- **Full screen, controlProps (George: "a"):** the field button that replaces the control now gets `controlProps`: its props, and its className merged with `mergeClassName`. A className function is called with the inline control's state shape, through `mapClassNameState`:
+
+  | Inline control (Combobox.InputGroup)                            | Full-screen field button (Combobox.Trigger) |
+  | --------------------------------------------------------------- | ------------------------------------------- |
+  | Field state (dirty, touched, valid, filled, focused, disabled…) | the same fields, passed through             |
+  | `open`, `disabled`, `readOnly`                                  | `open`, `disabled`, `readOnly`              |
+  | `popupSide`, `listEmpty`, `placeholder`                         | `popupSide`, `listEmpty`, `placeholder`     |
+
+  Base UI defines both states the same way: Field state plus those six. So each field maps to the one with the same name, and the mapping is typed (Trigger state to InputGroup state), so a future divergence fails typecheck. The test (fails on the previous code) checks a `controlProps` function className and `data-testid` on the full-screen button, and that every state field is present.
+
+- **Tests:** controlProps, positionerProps, scrollAreaProps and its viewport, and the full-screen input. Each checks the function's class next to Southpaw's base class. All fail on the previous code.
+
 Combobox and Autocomplete are built together (GEO-934) and share their styling. Entries here cover both; `Autocomplete/LOG.md` points here.
 
 ## 2026-11-23 — Server Components support (GEO-972)
