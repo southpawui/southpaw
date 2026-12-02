@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Switch } from "./Switch";
+import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
 
 describe("Switch", () => {
   describe("Root", () => {
@@ -116,5 +117,18 @@ describe("Switch form reset keeps focus (GEO-979)", () => {
       ),
     );
     expect(screen.getByRole("switch", { name: "Alerts" })).toHaveFocus();
+  });
+});
+
+describe("Switch function className (GEO-958)", () => {
+  it("Thumb: called with its state, result applied next to Southpaw's classes", () => {
+    const fn = functionClassName<{ checked: boolean }>();
+    render(
+      <Switch.Root aria-label="Alerts" defaultChecked>
+        <Switch.Thumb className={fn} />
+      </Switch.Root>,
+    );
+    const thumb = screen.getByRole("switch").querySelector("[data-slot=switch-thumb]")!;
+    expectFunctionClassName(thumb, fn, { base: "rounded-full", state: { checked: true } });
   });
 });

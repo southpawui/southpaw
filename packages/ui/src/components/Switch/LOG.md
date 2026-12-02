@@ -1,5 +1,12 @@
 # Switch — Change Log
 
+## 2026-11-29 — A state-function className is kept (GEO-958)
+
+Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`).
+
+- **Thumb** merged `className` with `cn()` (Root was fixed earlier). It now uses `mergeClassName`, so a function gets the Thumb's state (`checked`…).
+- **Test:** `<Switch.Thumb className={fn} />` is called with `{ checked: true }`, and its class and `rounded-full` are both on the thumb. It fails on the previous code.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 The same bug and fix as Checkbox.
