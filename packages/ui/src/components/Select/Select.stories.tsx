@@ -2,9 +2,30 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { Select } from "./Select";
 import { Field } from "../Field/Field";
+import { Form } from "../Form/Form";
 
 const meta: Meta = {
   title: "Components/Select",
+  parameters: {
+    docs: {
+      description: {
+        component: [
+          "A single or multiple choice from a list. `size` (sm, md, lg) sets the trigger height, text and list rows; it defaults to the nearest sized Form, Field, ButtonGroup or SizeProvider.",
+          "",
+          "> **Pass `items` when the Select starts with a value.** The list isn't mounted until it first opens, so `Select.Value` can't read an item's label before then: a `defaultValue` or `value` shows raw (\"cherry\", not \"Cherry\") unless `Select.Root` gets `items` (a `{ value: label }` map or `[{ value, label }]`), an `itemToStringLabel`, or object values with a `label`. In development, Select warns in the console when it can't find a label.",
+          "",
+          "```tsx",
+          'const fruits = { apple: "Apple", cherry: "Cherry" };',
+          "",
+          '<Select.Root items={fruits} defaultValue="cherry">',
+          "  <Select.Trigger><Select.Value /></Select.Trigger>",
+          "  …",
+          "</Select.Root>",
+          "```",
+        ].join("\n"),
+      },
+    },
+  },
 };
 
 export default meta;
@@ -421,106 +442,146 @@ export const LongList: Story = {
 };
 
 /* ============================================================
+ * Every state at every size (States, Themes; GEO-990)
+ * ============================================================ */
+
+const SIZES = ["sm", "md", "lg"] as const;
+const STATES = [
+  "default",
+  "with value",
+  "clearable",
+  "valid",
+  "error",
+  "disabled",
+  "read-only",
+] as const;
+type State = (typeof STATES)[number];
+
+function StateSelect({ state, size }: { state: State; size: (typeof SIZES)[number] }) {
+  const [value, setValue] = useState<string | null>("banana");
+  const preset =
+    state === "default" || state === "error"
+      ? undefined
+      : state === "valid"
+        ? "mango"
+        : state === "read-only"
+          ? "cherry"
+          : "banana";
+  return (
+    <Select.Root
+      items={FRUITS}
+      size={size}
+      {...(state === "clearable" ? { value, onValueChange: setValue } : { defaultValue: preset })}
+      readOnly={state === "read-only"}
+      disabled={state === "disabled"}
+    >
+      <Select.Trigger
+        valid={state === "valid"}
+        onClear={state === "clearable" && value ? () => setValue(null) : undefined}
+      >
+        <Select.Value placeholder="Select a fruit..." />
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Positioner>
+          <Select.Popup>
+            <Select.List>
+              {Object.entries(FRUITS).map(([v, label]) => (
+                <SelectItem key={v} value={v}>
+                  {label}
+                </SelectItem>
+              ))}
+            </Select.List>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
+
+/** One row per state, a column per size. */
+function StateMatrix({ prefix = "" }: { prefix?: string }) {
+  return (
+    <div className="flex flex-col gap-6">
+      {STATES.map((state) => (
+        <section key={state} aria-label={`${prefix}${state}`}>
+          <p className="text-fg-muted mb-2 text-xs font-medium uppercase tracking-wide">{state}</p>
+          <ul className="grid gap-4 lg:grid-cols-3">
+            {SIZES.map((size) => (
+              <li key={size} className="min-w-0">
+                <Field.Root invalid={state === "error"} disabled={state === "disabled"}>
+                  <Field.Label>
+                    Fruit ({prefix}
+                    {state}, {size})
+                  </Field.Label>
+                  <StateSelect state={state} size={size} />
+                  {state === "error" && <Field.Error>Choose a fruit.</Field.Error>}
+                </Field.Root>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* ============================================================
  * STATES
  * ============================================================ */
 
 export const States: Story = {
+  render: () => <StateMatrix />,
+};
+
+/* ============================================================
+ * SIZES (GEO-990)
+ * ============================================================ */
+
+export const Sizes: Story = {
   render: () => (
-    <div className="flex flex-col gap-8 sm:max-w-md">
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Default</p>
+    <ul className="flex flex-col gap-6 sm:max-w-md">
+      {SIZES.map((size) => (
+        <li key={size}>
+          <Field.Root>
+            <Field.Label>size=&quot;{size}&quot;</Field.Label>
+            <StateSelect state="clearable" size={size} />
+          </Field.Root>
+        </li>
+      ))}
+    </ul>
+  ),
+};
+
+/* ============================================================
+ * SIZE CASCADE (GEO-989): Form → Field → the Select's own size
+ * ============================================================ */
+
+export const SizeCascade: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on a Form.Root, Field.Root, ButtonGroup or SizeProvider is the default here; the nearest one wins, and the Select's own `size` wins over all of them. A Field inside the Root counts too.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <Form.Root size="lg" aria-label="Size cascade" errorSummary={false}>
         <Field.Root>
-          <Field.Label>Fruit</Field.Label>
-          <FruitSelect />
+          <Field.Label>From the Form (lg)</Field.Label>
+          <FruitSelect defaultValue="apple" />
         </Field.Root>
-      </div>
-
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">With value</p>
-        <Field.Root>
-          <Field.Label>Fruit</Field.Label>
-          <FruitSelect defaultValue="cherry" />
+        <Field.Root size="sm">
+          <Field.Label>Field override (sm)</Field.Label>
+          <FruitSelect defaultValue="apple" />
         </Field.Root>
-      </div>
-
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Valid</p>
-        <Field.Root>
-          <Field.Label>Fruit</Field.Label>
-          <Select.Root items={FRUITS} defaultValue="mango">
-            <Select.Trigger valid>
-              <Select.Value placeholder="Select a fruit..." />
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Positioner>
-                <Select.Popup>
-                  <Select.List>
-                    <SelectItem value="apple">Apple</SelectItem>
-                    <SelectItem value="banana">Banana</SelectItem>
-                    <SelectItem value="mango">Mango</SelectItem>
-                  </Select.List>
-                </Select.Popup>
-              </Select.Positioner>
-            </Select.Portal>
-          </Select.Root>
+        <Field.Root size="sm">
+          <Field.Label>Own size inside the sm Field (md)</Field.Label>
+          <FruitSelect defaultValue="apple" size="md" />
         </Field.Root>
-      </div>
-
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Error</p>
-        <Field.Root invalid>
-          <Field.Label>Country</Field.Label>
-          <Select.Root>
-            <Select.Trigger>
-              <Select.Value placeholder="Select a country..." />
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Positioner>
-                <Select.Popup>
-                  <Select.List>
-                    <SelectItem value="uk">United Kingdom</SelectItem>
-                    <SelectItem value="us">United States</SelectItem>
-                    <SelectItem value="de">Germany</SelectItem>
-                  </Select.List>
-                </Select.Popup>
-              </Select.Positioner>
-            </Select.Portal>
-          </Select.Root>
-          <Field.Error>Please select a country.</Field.Error>
-        </Field.Root>
-      </div>
-
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Disabled</p>
-        <Field.Root disabled>
-          <Field.Label>Region</Field.Label>
-          <FruitSelect disabled />
-          <Field.Description>Contact support to change your region.</Field.Description>
-        </Field.Root>
-      </div>
-
-      <div>
-        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Read-only</p>
-        <Field.Root>
-          <Field.Label>Region</Field.Label>
-          <Select.Root items={REGIONS} defaultValue="europe" readOnly>
-            <Select.Trigger>
-              <Select.Value />
-            </Select.Trigger>
-            <Select.Portal>
-              <Select.Positioner>
-                <Select.Popup>
-                  <Select.List>
-                    <SelectItem value="europe">Europe</SelectItem>
-                    <SelectItem value="americas">Americas</SelectItem>
-                  </Select.List>
-                </Select.Popup>
-              </Select.Positioner>
-            </Select.Portal>
-          </Select.Root>
-          <Field.Description>Set by your organisation.</Field.Description>
-        </Field.Root>
-      </div>
+      </Form.Root>
     </div>
   ),
 };
@@ -534,18 +595,24 @@ export const Density: Story = {
   render: () => (
     <div className="flex flex-col gap-10">
       {(["compact", "default", "comfortable"] as const).map((density) => (
-        <div key={density} data-density={density}>
+        <section key={density} data-density={density} aria-label={density}>
           <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
             {density}
           </p>
-          <div className="sm:max-w-md">
-            <Field.Root>
-              <Field.Label>Fruit</Field.Label>
-              <FruitSelect />
-              <Field.Description>Hint text.</Field.Description>
-            </Field.Root>
-          </div>
-        </div>
+          <ul className="grid gap-4 lg:grid-cols-3">
+            {SIZES.map((size) => (
+              <li key={size} className="min-w-0">
+                <Field.Root>
+                  <Field.Label>
+                    Fruit ({density}, {size})
+                  </Field.Label>
+                  <StateSelect state="clearable" size={size} />
+                  <Field.Description>Hint text.</Field.Description>
+                </Field.Root>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
     </div>
   ),
@@ -559,60 +626,15 @@ export const Themes: Story = {
   render: () => (
     <div className="flex flex-col gap-8">
       {(["light", "dark", "high-contrast"] as const).map((theme) => (
-        <div key={theme} data-theme={theme} className="bg-surface-base rounded-lg p-6">
+        <section
+          key={theme}
+          data-theme={theme}
+          aria-label={theme}
+          className="bg-surface-base text-fg-default rounded-lg p-6"
+        >
           <p className="text-fg-muted mb-4 text-xs font-medium uppercase tracking-wide">{theme}</p>
-          <div className="flex flex-col gap-6 sm:max-w-md">
-            <Field.Root>
-              <Field.Label>Default</Field.Label>
-              <FruitSelect />
-            </Field.Root>
-            <Field.Root>
-              <Field.Label>With value</Field.Label>
-              <FruitSelect defaultValue="banana" />
-            </Field.Root>
-            <Field.Root>
-              <Field.Label>Valid</Field.Label>
-              <Select.Root items={FRUITS} defaultValue="mango">
-                <Select.Trigger valid>
-                  <Select.Value placeholder="Select..." />
-                </Select.Trigger>
-                <Select.Portal>
-                  <Select.Positioner>
-                    <Select.Popup>
-                      <Select.List>
-                        <SelectItem value="apple">Apple</SelectItem>
-                        <SelectItem value="mango">Mango</SelectItem>
-                      </Select.List>
-                    </Select.Popup>
-                  </Select.Positioner>
-                </Select.Portal>
-              </Select.Root>
-            </Field.Root>
-            <Field.Root invalid>
-              <Field.Label>Error</Field.Label>
-              <Select.Root>
-                <Select.Trigger>
-                  <Select.Value placeholder="Select..." />
-                </Select.Trigger>
-                <Select.Portal>
-                  <Select.Positioner>
-                    <Select.Popup>
-                      <Select.List>
-                        <SelectItem value="a">Option A</SelectItem>
-                        <SelectItem value="b">Option B</SelectItem>
-                      </Select.List>
-                    </Select.Popup>
-                  </Select.Positioner>
-                </Select.Portal>
-              </Select.Root>
-              <Field.Error>Required.</Field.Error>
-            </Field.Root>
-            <Field.Root disabled>
-              <Field.Label>Disabled</Field.Label>
-              <FruitSelect disabled />
-            </Field.Root>
-          </div>
-        </div>
+          <StateMatrix prefix={`${theme} `} />
+        </section>
       ))}
     </div>
   ),

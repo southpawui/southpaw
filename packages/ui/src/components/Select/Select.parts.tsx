@@ -7,12 +7,105 @@ import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { Button } from "../Button/Button";
+import { menuItemClasses } from "../Menu/Menu";
+import { ControlSizeContext, useReportControlSize, type ControlSize } from "../../lib/control-size";
 
 /* ============================================================
  * Root
  * ============================================================ */
 
-const Root = BaseSelect.Root;
+export type SelectSize = ControlSize;
+
+interface SelectSizeContextValue {
+  size: SelectSize;
+  /** The Trigger reports the size its Field gives it (see Root) */
+  reportSize: (size: SelectSize | undefined) => void;
+}
+
+const SelectSizeContext = React.createContext<SelectSizeContextValue | null>(null);
+const useSelectSize = () => React.useContext(SelectSizeContext)?.size ?? "md";
+
+export type SelectRootProps<
+  Value,
+  Multiple extends boolean | undefined = false,
+> = React.ComponentProps<typeof BaseSelect.Root<Value, Multiple>> & {
+  /**
+   * Trigger height, text and list row size (GEO-990), from the density-aware control-height
+   * tokens like Input and NumberField. Defaults to the size of the nearest Form.Root, Field.Root,
+   * ButtonGroup or SizeProvider that sets one, then "md".
+   */
+  size?: SelectSize;
+};
+
+/**
+ * Base UI's Root plus a size context. The size reaches the Trigger and the portalled list.
+ * A Field can sit inside the Root (`<Root><Field.Root size="sm"><Trigger/>`), which the Root
+ * can't see, so the Trigger reports the size it sees and that wins over what the Root
+ * inherited (as in Combobox, GEO-989).
+ */
+/** Checked when called, so tests can stub NODE_ENV (as ButtonGroup) */
+function isDev(): boolean {
+  const env = (globalThis as { process?: { env?: { NODE_ENV?: string } } }).process?.env;
+  return env?.NODE_ENV !== "production";
+}
+
+/**
+ * Would Base UI show this value raw? A primitive (or an object without `label`) has no label of
+ * its own, and without `items` / `itemToStringLabel` the label can't be found until the list
+ * mounts. Arrays (`multiple`) count if any entry would.
+ */
+function showsRaw(value: unknown): boolean {
+  if (value == null) return false;
+  if (Array.isArray(value)) return value.some(showsRaw);
+  if (typeof value === "object") return !("label" in value);
+  return true;
+}
+
+function firstRaw(value: unknown): string {
+  const v = Array.isArray(value) ? value.find(showsRaw) : value;
+  return typeof v === "object" ? JSON.stringify(v) : String(v);
+}
+
+function Root<Value, Multiple extends boolean | undefined = false>({
+  size: sizeProp,
+  ...props
+}: SelectRootProps<Value, Multiple>) {
+  // Dev warning, once per mount (George, GEO-990 "warning a"; MUI warns similarly). A preset
+  // value with nothing to label it shows raw ("cherry") until the list first opens: Base UI only
+  // knows the items' text once they mount. Checked on mount only: a value picked later from the
+  // list is fine, because the items have mounted by then.
+  const warned = React.useRef(false);
+  React.useEffect(() => {
+    if (warned.current || !isDev()) return;
+    const initial = "value" in props ? props.value : props.defaultValue;
+    if (props.items || props.itemToStringLabel || !showsRaw(initial)) return;
+    warned.current = true;
+    const raw = firstRaw(initial);
+    console.warn(
+      `[Southpaw] Select: "${raw}" shows as its raw value until the list first opens. ` +
+        `Pass items to Select.Root to show its label, e.g. items={{ ${JSON.stringify(raw)}: "Label" }}.`,
+    );
+    // Mount only, by design (see above)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const inheritedSize = React.useContext(ControlSizeContext);
+  const [reportedSize, reportSize] = React.useState<SelectSize | undefined>(undefined);
+  const size = sizeProp ?? reportedSize ?? inheritedSize ?? "md";
+  const ctx = React.useMemo(() => ({ size, reportSize }), [size]);
+  return (
+    <SelectSizeContext.Provider value={ctx}>
+      <BaseSelect.Root {...props} />
+    </SelectSizeContext.Provider>
+  );
+}
+Root.displayName = "Select.Root";
+
+const triggerHeight: Record<SelectSize, string> = {
+  sm: "[--sp-select-height:var(--sp-control-height-sm)]",
+  md: "[--sp-select-height:var(--sp-control-height)]",
+  lg: "[--sp-select-height:var(--sp-control-height-lg)]",
+};
 
 /* ============================================================
  * Trigger
@@ -26,42 +119,51 @@ interface SelectTriggerProps extends React.ComponentProps<typeof BaseSelect.Trig
 }
 
 const Trigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
-  ({ className, valid, onClear, children, ...props }, ref) => (
-    <BaseSelect.Trigger
-      ref={ref}
-      data-slot="select-trigger"
-      className={mergeClassName(
-        cn(
-          "bg-surface-base text-fg-default inline-flex h-[var(--sp-control-height)] w-full items-center justify-between gap-2 rounded-[var(--sp-nested-radius,var(--radius-DEFAULT))] px-3 text-sm",
-          "border-border-control border-2",
-          "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-          "hover:border-fg-muted",
-          "focus-visible:sp-focus-ring",
-          // Open: keyed to aria-expanded, not data-popup-open (a Tooltip trigger sets that too; GEO-970).
-          "aria-expanded:border-accent",
-          "data-[invalid]:!border-danger",
-          valid && "!border-success",
-          "disabled:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-[var(--sp-state-disabled-opacity)]",
-          "data-[readonly]:bg-surface-sunken data-[readonly]:border-border-default",
-        ),
-        className,
-      )}
-      {...props}
-      // render={<Button className={fn} />}: keep the function for the element (GEO-958)
-      render={keepRenderClassName(props.render)}
-    >
-      {children ?? <Value />}
-      <span className="flex shrink-0 items-center gap-1.5">
-        {onClear && (
-          <>
-            <ClearButton onClear={onClear} />
-            <span className="bg-border-default h-4 w-px" aria-hidden="true" />
-          </>
+  ({ className, valid, onClear, children, ...props }, ref) => {
+    const sizeCtx = React.useContext(SelectSizeContext);
+    useReportControlSize(sizeCtx?.reportSize);
+    const size = sizeCtx?.size ?? "md";
+    return (
+      <BaseSelect.Trigger
+        ref={ref}
+        data-slot="select-trigger"
+        data-size={size}
+        className={mergeClassName(
+          cn(
+            "bg-surface-base text-fg-default inline-flex h-[var(--sp-select-height)] w-full items-center justify-between gap-2 rounded-[var(--sp-nested-radius,var(--radius-DEFAULT))] px-3",
+            triggerHeight[size],
+            // lg: text-base, like Input, NumberField and Button
+            size === "lg" ? "text-base" : "text-sm",
+            "border-border-control border-2",
+            "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
+            "hover:border-fg-muted",
+            "focus-visible:sp-focus-ring",
+            // Open: keyed to aria-expanded, not data-popup-open (a Tooltip trigger sets that too; GEO-970).
+            "aria-expanded:border-accent",
+            "data-[invalid]:!border-danger",
+            valid && "!border-success",
+            "disabled:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-[var(--sp-state-disabled-opacity)]",
+            "data-[readonly]:bg-surface-sunken data-[readonly]:border-border-default",
+          ),
+          className,
         )}
-        <SelectIcon />
-      </span>
-    </BaseSelect.Trigger>
-  ),
+        {...props}
+        // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+        render={keepRenderClassName(props.render)}
+      >
+        {children ?? <Value />}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {onClear && (
+            <>
+              <ClearButton onClear={onClear} />
+              <span className="bg-border-default h-4 w-px" aria-hidden="true" />
+            </>
+          )}
+          <SelectIcon />
+        </span>
+      </BaseSelect.Trigger>
+    );
+  },
 );
 Trigger.displayName = "Select.Trigger";
 
@@ -70,14 +172,21 @@ Trigger.displayName = "Select.Trigger";
  * ============================================================ */
 
 function ClearButton({ onClear }: { onClear: () => void }) {
+  const size = useSelectSize();
   return (
     <Button
       size="icon"
       variant="ghost"
       srOnly="Clear selection"
-      icon={<X className="h-3.5 w-3.5" />}
+      icon={<X aria-hidden="true" />}
       data-slot="select-clear"
-      className="text-fg-muted hover:text-fg-default !h-5 !min-h-0 !w-5 !min-w-0 !rounded-full"
+      // Never under 24px (WCAG 2.5.8; it was 20px before GEO-990): max(24px, height − 16px), the
+      // same rule as Combobox's clear. The X follows the chevron (14px, 16px at lg): Button's
+      // icon slot sizes svgs to --sp-control-icon (20px), so it's overridden here.
+      className={cn(
+        "text-fg-muted hover:text-fg-default !h-[max(1.5rem,calc(var(--sp-select-height)-1rem))] !min-h-0 !w-[max(1.5rem,calc(var(--sp-select-height)-1rem))] !min-w-0 !rounded-full",
+        size === "lg" ? "[&_svg]:!size-4" : "[&_svg]:!size-3.5",
+      )}
       tabIndex={-1}
       nativeButton={false}
       render={<span role="button" />}
@@ -103,7 +212,8 @@ const Value = React.forwardRef<HTMLSpanElement, React.ComponentProps<typeof Base
     <BaseSelect.Value
       ref={ref}
       data-slot="select-value"
-      className={mergeClassName(cn("text-sm", "data-[placeholder]:text-fg-muted"), className)}
+      // No text size: it inherits the Trigger's (text-sm, or text-base at lg)
+      className={mergeClassName(cn("data-[placeholder]:text-fg-muted"), className)}
       {...props}
     />
   ),
@@ -115,22 +225,26 @@ Value.displayName = "Select.Value";
  * ============================================================ */
 
 const SelectIcon = React.forwardRef<HTMLSpanElement, React.ComponentProps<typeof BaseSelect.Icon>>(
-  ({ className, children, ...props }, ref) => (
-    <BaseSelect.Icon
-      ref={ref}
-      data-slot="select-icon"
-      className={mergeClassName(
-        cn(
-          "text-fg-muted transition-transform duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-          "[[aria-expanded=true]_&]:rotate-180",
-        ),
-        className,
-      )}
-      {...props}
-    >
-      {children ?? <CaretDown weight="bold" className="h-3.5 w-3.5" />}
-    </BaseSelect.Icon>
-  ),
+  ({ className, children, ...props }, ref) => {
+    const size = useSelectSize();
+    return (
+      <BaseSelect.Icon
+        ref={ref}
+        data-slot="select-icon"
+        className={mergeClassName(
+          cn(
+            "text-fg-muted transition-transform duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
+            "[[aria-expanded=true]_&]:rotate-180",
+          ),
+          className,
+        )}
+        {...props}
+      >
+        {/* The chevron follows the text: 14px, 16px at lg (Mantine, Chakra, Spectrum) */}
+        {children ?? <CaretDown weight="bold" className={size === "lg" ? "size-4" : "size-3.5"} />}
+      </BaseSelect.Icon>
+    );
+  },
 );
 SelectIcon.displayName = "Select.Icon";
 
@@ -169,6 +283,7 @@ const Popup = React.forwardRef<HTMLDivElement, React.ComponentProps<typeof BaseS
     <BaseSelect.Popup
       ref={ref}
       data-slot="select-popup"
+      data-size={useSelectSize()}
       className={mergeClassName(
         cn(
           "bg-surface-overlay z-50 max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-y-auto rounded-[var(--radius-DEFAULT)] p-1 outline-none",
@@ -219,23 +334,28 @@ List.displayName = "Select.List";
  * ============================================================ */
 
 const Item = React.forwardRef<HTMLDivElement, React.ComponentProps<typeof BaseSelect.Item>>(
-  ({ className, children, ...props }, ref) => (
-    <BaseSelect.Item
-      ref={ref}
-      data-slot="select-item"
-      className={mergeClassName(
-        cn(
-          "text-fg-default relative flex w-full cursor-default select-none items-center rounded-sm px-2 py-1.5 pl-8 text-sm outline-none",
-          "data-[highlighted]:bg-[var(--sp-state-hover)]",
-          "data-[disabled]:pointer-events-none data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
-        ),
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </BaseSelect.Item>
-  ),
+  ({ className, children, ...props }, ref) => {
+    const size = useSelectSize();
+    return (
+      <BaseSelect.Item
+        ref={ref}
+        data-slot="select-item"
+        className={mergeClassName(
+          cn(
+            // Menu's rows (GEO-990), as Combobox uses: sized with the trigger, and a 2px accent
+            // bar on the highlighted row. The tint alone is 1.2–1.45:1, under the 3:1 a focus
+            // indicator needs (WCAG 1.4.11). `inset` leaves room for the check.
+            menuItemClasses({ size, highlight: "subtle", dividers: false, inset: true }),
+            "data-[disabled]:pointer-events-none",
+          ),
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </BaseSelect.Item>
+    );
+  },
 );
 Item.displayName = "Select.Item";
 
@@ -246,19 +366,25 @@ Item.displayName = "Select.Item";
 const ItemIndicator = React.forwardRef<
   HTMLSpanElement,
   React.ComponentProps<typeof BaseSelect.ItemIndicator>
->(({ className, children, ...props }, ref) => (
-  <BaseSelect.ItemIndicator
-    ref={ref}
-    data-slot="select-item-indicator"
-    className={mergeClassName(
-      cn("text-accent absolute left-2 flex h-4 w-4 items-center justify-center"),
-      className,
-    )}
-    {...props}
-  >
-    {children ?? <Check className="h-3 w-3" />}
-  </BaseSelect.ItemIndicator>
-));
+>(({ className, children, ...props }, ref) => {
+  const size = useSelectSize();
+  return (
+    <BaseSelect.ItemIndicator
+      ref={ref}
+      data-slot="select-item-indicator"
+      className={mergeClassName(
+        cn(
+          "text-accent absolute start-2 flex items-center justify-center",
+          size === "lg" ? "size-5" : "size-4",
+        ),
+        className,
+      )}
+      {...props}
+    >
+      {children ?? <Check className={size === "lg" ? "size-4" : "size-3.5"} />}
+    </BaseSelect.ItemIndicator>
+  );
+});
 ItemIndicator.displayName = "Select.ItemIndicator";
 
 /* ============================================================
