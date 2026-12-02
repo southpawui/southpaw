@@ -118,24 +118,102 @@ describe("Textarea", () => {
     expect(wrapper.className).not.toMatch(/\bresize\b(?!-none)/);
   });
 
-  it("applies density padding classes on textarea", () => {
+  it("padding matches Input's: px-3, and py from the size token (GEO-991, was density selectors)", () => {
     render(<Textarea aria-label="Message" />);
     const textarea = screen.getByRole("textbox");
     expect(textarea.className).toContain("px-3");
-    expect(textarea.className).toContain("py-2");
-    expect(textarea.className).toContain("[[data-density=compact]_&]:px-2");
-    expect(textarea.className).toContain("[[data-density=comfortable]_&]:px-4");
+    expect(textarea.className).toContain("py-[calc((var(--sp-textarea-height)_-_4px_-_1lh)/2)]");
+    expect(textarea.className).not.toContain("[[data-density=compact]_&]");
+  });
+});
+
+/* ============================================================
+ * Sizes (GEO-991)
+ * ============================================================ */
+describe("Textarea sizes", () => {
+  const group = () => document.querySelector<HTMLElement>("[data-slot='textarea-group']")!;
+
+  it.each([
+    ["sm", "[--sp-textarea-height:var(--sp-control-height-sm)]", "text-sm"],
+    ["md", "[--sp-textarea-height:var(--sp-control-height)]", "text-sm"],
+    ["lg", "[--sp-textarea-height:var(--sp-control-height-lg)]", "text-base"],
+  ] as const)("size=%s: the token and Input's text size", (size, height, text) => {
+    render(<Textarea aria-label="Message" size={size} />);
+    expect(group()).toHaveAttribute("data-size", size);
+    expect(group().className).toContain(height);
+    expect(group().className).toContain(text);
+    expect(screen.getByRole("textbox").className).not.toMatch(/\btext-sm\b/);
+  });
+
+  it("is never shorter than an Input of the same size", () => {
+    render(<Textarea aria-label="Message" rows={1} />);
+    expect(screen.getByRole("textbox").className).toContain(
+      "min-h-[calc(var(--sp-textarea-height)_-_4px)]",
+    );
+  });
+
+  it("valid: the check uses the control icon size, centred on the first line, with room for it", () => {
+    render(<Textarea aria-label="Message" valid size="lg" />);
+    const check = document.querySelector<HTMLElement>("[data-slot='textarea-valid']")!;
+    expect(check.className).toContain("[&>svg]:size-[var(--sp-control-icon)]");
+    expect(check.className).toContain("h-[calc(var(--sp-textarea-height)_-_4px)]");
+    expect(check.className).toContain("end-2.5");
+    expect(screen.getByRole("textbox").className).toContain(
+      "pe-[calc(var(--sp-control-icon)_+_1rem)]",
+    );
+  });
+});
+
+describe("Textarea size cascade (GEO-989)", () => {
+  it("takes a Form's and a Field's size; its own prop wins", async () => {
+    const { Form } = await import("../Form/Form");
+    const { Field } = await import("../Field/Field");
+    render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Textarea aria-label="Form" />
+        <Field.Root size="sm">
+          <Field.Label>Field</Field.Label>
+          <Textarea />
+        </Field.Root>
+        <Field.Root size="sm">
+          <Field.Label>Prop</Field.Label>
+          <Textarea size="md" />
+        </Field.Root>
+      </Form.Root>,
+    );
+    const sizes = [...document.querySelectorAll("[data-slot='textarea-group']")].map((g) =>
+      g.getAttribute("data-size"),
+    );
+    expect(sizes).toEqual(["lg", "sm", "md"]);
+  });
+
+  it("takes a SizeProvider's size", async () => {
+    const { SizeProvider } = await import("../SizeProvider/SizeProvider");
+    render(
+      <SizeProvider size="sm">
+        <Textarea aria-label="Message" />
+      </SizeProvider>,
+    );
+    expect(document.querySelector("[data-slot='textarea-group']")).toHaveAttribute(
+      "data-size",
+      "sm",
+    );
   });
 });
 
 /* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. Measured in
    Playwright with a coarse pointer; here, the class that does it is on the element. */
 describe("Textarea text size on touch (GEO-992)", () => {
-  it("14px, 16px with a coarse pointer", () => {
-    render(<Textarea aria-label="Message" />);
-    expect(screen.getByRole("textbox", { name: "Message" })).toHaveClass(
+  it("14px, 16px with a coarse pointer (on the group, which the textarea inherits; GEO-991)", () => {
+    const { container } = render(<Textarea aria-label="Message" />);
+    expect(container.querySelector("[data-slot='textarea-group']")).toHaveClass(
       "text-sm",
       "pointer-coarse:text-base",
     );
+  });
+
+  it("lg is already 16px", () => {
+    const { container } = render(<Textarea aria-label="Message" size="lg" />);
+    expect(container.querySelector("[data-slot='textarea-group']")).toHaveClass("text-base");
   });
 });

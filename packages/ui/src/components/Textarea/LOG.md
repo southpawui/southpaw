@@ -1,5 +1,79 @@
 # Textarea — Change Log
 
+## 2026-12-02 — Sign-off (GEO-991)
+
+George signed off ("sign off 991").
+
+**Rebase:** onto GEO-992 (04d207e). Lane 4's `pointer-coarse:text-base` moved to the group's sm/md branch; see the entry below.
+
+**Coordinator re-measure on the rebased build:**
+
+- **Touch, at 375×812 and 932×430:** every Textarea is 16px in Sizes, States, Density and Size cascade. Nothing is clipped, and the tick and text are clear.
+- **Mouse:** 14/14/16px. A one-row Textarea matches Input at every size.
+- **Stories:** all 9 are clean.
+
+**/improve (scoped): no findings.** One case I traced: the top/bottom padding formula would come out at 0px for compact sm on touch, with 24px line height in a 28px control. It doesn't happen, because `density.css` raises compact sm and md to 44px under a coarse pointer, so the padding there is 8px.
+
+**Checks:**
+
+- `pnpm test`: exit 0, 1678 passed.
+- typecheck and lint: exit 0.
+- `pnpm verify textarea`: passes, nothing flagged.
+
+## 2026-12-02 — Sizes sm/md/lg: text and padding match Input (GEO-991)
+
+George approved 1a, 2a and 3a ("sizes all a"). Autosize `minRows`/`maxRows` (4a) is GEO-996, not built here. The research is in RESEARCH.md › "Sizes (GEO-991)".
+
+1. **`size` sm/md/lg (md default)**, with `data-size` on the group.
+   - **Rebased onto GEO-992** (04d207e): Lane 4's `pointer-coarse:text-base` moved with the text size to the group's sm/md branch, and the textarea inherits it. lg is already `text-base`. Lane 4's test now checks the group.
+   - It defaults to the nearest sized Form, Field, ButtonGroup or SizeProvider (GEO-989), then md.
+   - Text follows Input: `text-sm`, or `text-base` at lg. It's set on the group, so the textarea and the valid icon share it.
+2. **Padding matches Input.**
+   - **Horizontal:** `px-3` at every size and density.
+   - **Vertical:** `(control height − 4px border − 1lh) / 2`, which puts the first line exactly where an Input's text sits.
+   - **Replaces the density selectors.** The three hard-coded `[[data-density=…]_&]` selectors are gone, because the token already follows density. Horizontal padding changes from 8px to 12px at compact and from 16px to 12px at comfortable (approved with 2a). At default md, vertical padding stays 8px.
+   - **Minimum height** is the control height − 4px, so even one row, or an empty autosize field, is as tall as an Input of the same size (Mantine does the same). It replaces `min-h-20`/`16`/`24`. A 3-row md textarea is now 80px tall (76px of content plus the border); it was 84px.
+3. **The valid check follows Input's.**
+   - It uses the `--sp-control-icon` size, sits at `end-2.5`, and is centred on the first line.
+   - The textarea gets end padding (`icon + 1rem`) when valid, so text doesn't run under the check.
+
+**Chromium**
+
+- **Sizes story:** a one-row Textarea next to an Input of the same size.
+
+  | Size | Input | 1-row Textarea | Font | Line height | First-line delta |
+  | ---- | ----- | -------------- | ---- | ----------- | ---------------- |
+  | sm   | 32px  | 32px           | 14px | 20px        | 0                |
+  | md   | 40px  | 40px           | 14px | 20px        | 0                |
+  | lg   | 48px  | 48px           | 16px | 24px        | 0                |
+
+- **Density story:** vertical padding by density and size. Horizontal padding is 12px everywhere.
+
+  | Density     | sm  | md   | lg   |
+  | ----------- | --- | ---- | ---- |
+  | compact     | 2px | 4px  | 6px  |
+  | default     | 4px | 8px  | 10px |
+  | comfortable | 8px | 12px | 14px |
+
+- **Valid check:** 20px icon, centred on the first line (dy 0), 12px from the edge, 36px end padding.
+
+**Stories**
+
+- **States and Themes:** every state at every size: default, with value, valid, error, disabled and read-only. Each is in a Field with a label, and the error state has a Field.Error.
+- **Sizes (new):** each size with an Input beside a one-row Textarea.
+- **Size cascade (new).**
+- **Density:** all three sizes.
+
+**Tests:** 7 new:
+
+- token and text per size, with the textarea inheriting the text size;
+- the minimum height;
+- the valid icon and its room;
+- the cascade from Form, Field and the prop;
+- SizeProvider.
+
+The old density-padding test now checks the new rule.
+
 ## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
 
 iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.
