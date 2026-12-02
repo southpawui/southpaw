@@ -50,6 +50,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           data-slot="textarea"
           className={cn(
             "text-fg-default placeholder:text-fg-muted w-full bg-transparent text-sm outline-none",
+            // Touch (coarse pointer): 16px, so iOS doesn't zoom the page on focus (GEO-992)
+            "pointer-coarse:text-base",
             "px-3 py-2 [[data-density=comfortable]_&]:px-4 [[data-density=comfortable]_&]:py-3 [[data-density=compact]_&]:px-2 [[data-density=compact]_&]:py-1.5",
             "disabled:cursor-not-allowed",
             autosize ? "[field-sizing:content]" : "",

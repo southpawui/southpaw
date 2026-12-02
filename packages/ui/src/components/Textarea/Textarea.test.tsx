@@ -127,3 +127,15 @@ describe("Textarea", () => {
     expect(textarea.className).toContain("[[data-density=comfortable]_&]:px-4");
   });
 });
+
+/* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. Measured in
+   Playwright with a coarse pointer; here, the class that does it is on the element. */
+describe("Textarea text size on touch (GEO-992)", () => {
+  it("14px, 16px with a coarse pointer", () => {
+    render(<Textarea aria-label="Message" />);
+    expect(screen.getByRole("textbox", { name: "Message" })).toHaveClass(
+      "text-sm",
+      "pointer-coarse:text-base",
+    );
+  });
+});
