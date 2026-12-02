@@ -1,5 +1,13 @@
 # Toggle — Change Log
 
+## 2026-11-29 — Takes a container's size (GEO-989)
+
+- **Change:** the size order is now the prop, then the ButtonGroup or ToggleGroup, then the nearest sized Form.Root, Field.Root or SizeProvider, then md. The icon-only square follows the same order.
+- **ToggleGroup:** no change. It already passes its size to its Toggles through ButtonGroupContext.
+- **Decisions:** George approved this as "sizes all a", 2a (2026-11-29).
+- **Tests:** 3 cascade tests.
+- **Story:** "Size cascade". The Form story name was taken, so the import is aliased `FormKit`. In Chromium, Form lg is 48px, Field sm 32px and group md 40px.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 A Toggle with a `name` kept its pressed state after a form reset (`form.reset()`, `<button type="reset">`, or React 19's automatic reset after a successful `action`). Its hidden input is `type="hidden"`, which a reset doesn't change, so FormData kept the changed value too: neither went back to the default.

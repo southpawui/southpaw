@@ -9,6 +9,7 @@ import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
 import { useFormResetKey } from "../../lib/use-form-reset";
 import { ButtonGroupContext } from "../ButtonGroup/context";
+import { ControlSizeContext } from "../../lib/control-size";
 import { ToggleGroupContext } from "../ToggleGroup/context";
 
 function isDev(): boolean {
@@ -34,7 +35,10 @@ export interface ToggleProps extends Omit<BaseToggleProps, "color" | "className"
   variant?: "solid" | "outline" | "ghost";
   /** Colour of the pressed state, matching Button. Default: "default" (accent). */
   color?: "default" | "brand" | "danger" | "inverse";
-  /** Size — "icon" renders a square toggle. Default: "md" (or the ButtonGroup's size). */
+  /**
+   * Size — "icon" renders a square toggle. Defaults to the ButtonGroup or ToggleGroup size, then
+   * the nearest sized Form.Root or Field.Root, then "md".
+   */
   size?: "sm" | "md" | "lg" | "icon";
   /** Icon shown when not pressed (and when pressed, unless `pressedIcon` is set). */
   icon?: React.ReactNode;
@@ -164,10 +168,13 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
     const readOnly = readOnlyProp || Boolean(toggleGroup?.readOnly);
     const variant = variantProp ?? group?.variant ?? "outline";
     const color = colorProp ?? group?.color ?? "default";
-    const size = sizeProp ?? group?.size ?? "md";
+    // The prop, then the ButtonGroup / ToggleGroup, then the nearest sized Form or Field
+    // (GEO-989), then md
+    const inherited = React.useContext(ControlSizeContext);
+    const size = sizeProp ?? group?.size ?? inherited ?? "md";
     const disabled = Boolean(group?.disabled) || Boolean(disabledProp) || loading;
     const isIconOnly = size === "icon";
-    const squareSize = group?.size ?? "md";
+    const squareSize = group?.size ?? inherited ?? "md";
     // Inactive / read-only keep focus: they're aria-disabled rather than natively disabled.
     const locked = !disabled && (inactive || readOnly);
 
