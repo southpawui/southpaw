@@ -3,6 +3,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { Slider } from "./Slider";
 import { Field } from "../Field/Field";
+import { Form } from "../Form/Form";
+import { SizeProvider } from "../SizeProvider/SizeProvider";
 
 const sliders = () => screen.getAllByRole("slider") as HTMLInputElement[];
 const root = () => document.querySelector<HTMLElement>('[data-slot="slider"]')!;
@@ -611,5 +613,37 @@ describe("Slider form reset (GEO-979)", () => {
     resetForm();
     await waitFor(() => expect(sliders()).toHaveLength(2));
     expect(sliders()).toContain(document.activeElement);
+  });
+});
+
+/* ============================================================
+ * Size cascade (GEO-989; Spectrum S2 sizes Slider from its Form)
+ * ============================================================ */
+describe("Slider size cascade", () => {
+  it("takes a Form's size; a Field beats it; its own prop beats both", () => {
+    const { container } = render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Slider.Root defaultValue={40} aria-label="A" />
+        <Field.Root size="sm">
+          <Slider.Root defaultValue={40} aria-label="B" />
+        </Field.Root>
+        <Field.Root size="sm">
+          <Slider.Root defaultValue={40} aria-label="C" size="md" />
+        </Field.Root>
+      </Form.Root>,
+    );
+    const sizes = [...container.querySelectorAll("[data-slot='slider']")].map((r) =>
+      r.getAttribute("data-size"),
+    );
+    expect(sizes).toEqual(["lg", "sm", "md"]);
+  });
+
+  it("takes a SizeProvider's size", () => {
+    const { container } = render(
+      <SizeProvider size="sm">
+        <Slider.Root defaultValue={40} aria-label="A" />
+      </SizeProvider>,
+    );
+    expect(container.querySelector("[data-slot='slider']")).toHaveAttribute("data-size", "sm");
   });
 });

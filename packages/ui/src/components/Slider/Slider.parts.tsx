@@ -9,6 +9,7 @@ import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
 import { useFormResetKey } from "../../lib/use-form-reset";
+import { useControlSize } from "../../lib/control-size";
 
 /* ============================================================
  * Types
@@ -46,7 +47,9 @@ export interface SliderRootProps<V extends number | number[] = number | number[]
   onValueChange?: (value: V, details: ChangeDetails) => void;
   onValueCommitted?: (value: V, details: CommitDetails) => void;
   children?: React.ReactNode;
-  /** Track thickness and thumb size. @default "md" */
+  /**
+   * Track thickness and thumb size. Defaults to the size of the nearest Form.Root, Field.Root or ButtonGroup that sets one, then "md".
+   */
   size?: SliderSize;
   /** Success colouring (Southpaw `valid` pattern). Invalid comes from Field. */
   valid?: boolean;
@@ -164,7 +167,7 @@ function RootInner<V extends number | number[]>(
     step = 1,
     orientation = "horizontal",
     disabled = false,
-    size = "md",
+    size: sizeProp,
     valid = false,
     readOnly = false,
     marks: marksProp,
@@ -187,6 +190,8 @@ function RootInner<V extends number | number[]>(
   }: SliderRootProps<V>,
   forwardedRef: React.ForwardedRef<HTMLDivElement>,
 ) {
+  // The prop, else the nearest sized Form, Field or ButtonGroup, else md (GEO-989)
+  const size = useControlSize(sizeProp);
   const isArray = Array.isArray(valueProp ?? defaultValue);
   const [internal, setInternal] = React.useState<number[]>(() =>
     toArray((valueProp ?? defaultValue ?? min) as number | number[]),

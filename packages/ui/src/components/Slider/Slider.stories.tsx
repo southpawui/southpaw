@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { Slider, type SliderSize } from "./Slider";
 import { Field } from "../Field/Field";
 import { Input } from "../Input/Input";
+import { Form } from "../Form/Form";
 
 const meta: Meta = {
   title: "Components/Slider",
@@ -517,6 +518,44 @@ export const Themes: Story = {
       {(["light", "dark", "high-contrast"] as const).map((theme) => (
         <ThemePanel key={theme} theme={theme} />
       ))}
+    </div>
+  ),
+};
+
+/* ============================================================
+ * SIZE CASCADE (GEO-989): Form → Field → the control's own size
+ * ============================================================ */
+
+export const SizeCascade: Story = {
+  name: "Size cascade",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`size` on a Form.Root, Field.Root, ButtonGroup or SizeProvider is the default here; the nearest one wins, and the control's own `size` wins over all of them.",
+      },
+    },
+  },
+  render: () => (
+    <div className="sm:max-w-md">
+      <Form.Root size="lg" aria-label="Size cascade" errorSummary={false}>
+        {(
+          [
+            ["From the Form (lg)", undefined, undefined],
+            ["Field override (sm)", "sm", undefined],
+            ["Own size inside the sm Field (md)", "sm", "md"],
+          ] as const
+        ).map(([label, field, own]) => (
+          <Field.Root key={label} size={field}>
+            <Slider.Root defaultValue={40} size={own}>
+              <Slider.Header>
+                <Slider.Label>{label}</Slider.Label>
+                <Slider.Value />
+              </Slider.Header>
+            </Slider.Root>
+          </Field.Root>
+        ))}
+      </Form.Root>
     </div>
   ),
 };
