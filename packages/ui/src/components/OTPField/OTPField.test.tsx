@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { OTPField, defaultSlotLabel, type OTPFieldRootProps } from "./OTPField";
 import { Field } from "../Field/Field";
 import { Form } from "../Form/Form";
+import { SizeProvider } from "../SizeProvider/SizeProvider";
 
 function Labelled({ invalid, ...root }: OTPFieldRootProps & { invalid?: boolean }) {
   return (
@@ -273,5 +274,39 @@ describe("OTPField", () => {
       expect(root(container)).toHaveClass("root-off", "flex");
       expect(slots(container)[0]).toHaveClass("slot-off", "tabular-nums");
     });
+  });
+});
+
+/* ============================================================
+ * Size cascade (GEO-989)
+ * ============================================================ */
+describe("OTPField size cascade", () => {
+  it("takes a Form's size; a Field beats it; its own prop beats both", () => {
+    const { container } = render(
+      <Form.Root size="lg" errorSummary={false}>
+        <Labelled length={4} />
+        <Field.Root size="sm">
+          <Field.Label>Field sm</Field.Label>
+          <OTPField.Root length={4} />
+        </Field.Root>
+        <Field.Root size="sm">
+          <Field.Label>Prop md</Field.Label>
+          <OTPField.Root length={4} size="md" />
+        </Field.Root>
+      </Form.Root>,
+    );
+    const sizes = [...container.querySelectorAll("[data-slot='otp-field']")].map((r) =>
+      r.getAttribute("data-size"),
+    );
+    expect(sizes).toEqual(["lg", "sm", "md"]);
+  });
+
+  it("takes a SizeProvider's size", () => {
+    const { container } = render(
+      <SizeProvider size="sm">
+        <Labelled length={4} />
+      </SizeProvider>,
+    );
+    expect(root(container)).toHaveAttribute("data-size", "sm");
   });
 });
