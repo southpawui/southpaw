@@ -8,6 +8,7 @@ import { Accordion } from "../components/Accordion/Accordion";
 import { Collapsible } from "../components/Collapsible/Collapsible";
 import { ContextMenu } from "../components/ContextMenu/ContextMenu";
 import { Dialog } from "../components/Dialog/Dialog";
+import { Drawer } from "../components/Drawer/Drawer";
 import { Menu } from "../components/Menu/Menu";
 import { Menubar } from "../components/Menubar/Menubar";
 import { NavigationMenu } from "../components/NavigationMenu/NavigationMenu";
@@ -115,6 +116,14 @@ describe("styled triggers keep a render element's function className (GEO-958)",
         <Dialog.Root>
           <Dialog.CloseButton render={el} />
         </Dialog.Root>
+      ),
+    ],
+    [
+      "Drawer.CloseButton",
+      (el) => (
+        <Drawer.Root>
+          <Drawer.CloseButton render={el} />
+        </Drawer.Root>
       ),
     ],
     [
