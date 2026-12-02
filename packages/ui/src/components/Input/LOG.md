@@ -1,5 +1,12 @@
 # Input — Change Log
 
+## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
+
+iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.
+
+- **Changed:** sizes `sm` and `md`, on the input group (every variant's field inherits it: Phone, Card and Password). `lg` was already 16px.
+- **Test:** sm, md and Password carry the class, and lg doesn't need it. Fails without the change.
+
 ## 2026-11-29 — Phone and Card keep their width with a consumer className (GEO-958)
 
 - **Bug:** Input.Phone set `className="sm:max-w-64"` and Input.Card its field width (`sm:max-w-56`, `-28`, `-20`) _before_ spreading `{...props}`. So any consumer `className`, even `mb-2`, replaced the width instead of adding to it.
