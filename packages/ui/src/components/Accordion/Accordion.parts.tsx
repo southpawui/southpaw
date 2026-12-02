@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { Button } from "../Button/Button";
@@ -678,6 +679,8 @@ const Trigger = React.forwardRef<HTMLButtonElement, AccordionTriggerProps>((prop
         className,
       )}
       {...rest}
+      // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+      render={keepRenderClassName(rest.render)}
     >
       {iconPosition === "start" && indicator}
       {root.ordered && (

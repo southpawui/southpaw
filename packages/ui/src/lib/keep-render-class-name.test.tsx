@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { keepRenderClassName } from "./keep-render-class-name";
 import { Button } from "../components/Button/Button";
+import { Accordion } from "../components/Accordion/Accordion";
 import { Menu } from "../components/Menu/Menu";
 import { Menubar } from "../components/Menubar/Menubar";
 import { NavigationMenu } from "../components/NavigationMenu/NavigationMenu";
@@ -78,6 +79,17 @@ describe("keepRenderClassName (GEO-958)", () => {
  */
 describe("styled triggers keep a render element's function className (GEO-958)", () => {
   const cases: Array<[string, (el: React.ReactElement) => React.ReactElement]> = [
+    [
+      "Accordion.Trigger",
+      (el) => (
+        <Accordion.Root>
+          <Accordion.Item value="a">
+            <Accordion.Trigger render={el} />
+            <Accordion.Panel>Panel</Accordion.Panel>
+          </Accordion.Item>
+        </Accordion.Root>
+      ),
+    ],
     [
       "Menu.Trigger",
       (el) => (
