@@ -3,6 +3,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Tooltip } from "./Tooltip";
+import { Button } from "../Button/Button";
+import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
 
 function Basic(props: {
   type?: "label" | "description";
@@ -360,5 +362,33 @@ describe("Tooltip", () => {
     fireEvent.touchStart(screen.getByText("Save"), { touches: [{ clientX: 0, clientY: 0 }] });
     act(() => vi.advanceTimersByTime(700));
     expect(popup()).toHaveAttribute("data-open");
+  });
+});
+
+describe("Tooltip function className (GEO-958)", () => {
+  it("Trigger render={<Button className={fn} />}: the Button calls it with its state", () => {
+    const fn = functionClassName<{ disabled: boolean }>();
+    render(
+      <Tooltip.Root>
+        <Tooltip.Trigger render={<Button className={fn}>Save</Button>} />
+        <Tooltip.Content>Save the draft</Tooltip.Content>
+      </Tooltip.Root>,
+    );
+    const button = screen.getByRole("button", { name: "Save" });
+    expectFunctionClassName(button, fn, { base: "inline-flex", state: { disabled: false } });
+    // Before: Base UI string-joined the function into the class attribute
+    expect(button.className).not.toMatch(/=>|function/);
+  });
+
+  it("Trigger: its own function className still works", () => {
+    const fn = functionClassName<{ open: boolean }>();
+    render(
+      <Tooltip.Root>
+        <Tooltip.Trigger className={fn}>Help</Tooltip.Trigger>
+        <Tooltip.Content>More</Tooltip.Content>
+      </Tooltip.Root>,
+    );
+    expect(fn).toHaveBeenCalledWith(expect.objectContaining({ open: false }));
+    expect(screen.getByText("Help")).toHaveClass("sp-test-fn-class");
   });
 });

@@ -1,5 +1,15 @@
 # Tooltip — Change Log
 
+## 2026-11-29 — `render={<Button className={fn} />}` keeps the function (GEO-958)
+
+- **Bug:** Base UI clones a `render` element with `mergeProps(triggerProps, element.props)`, and merges className by string concatenation. The Trigger has classes of its own (the touch `select-none`), so a function className on the element was joined into the class attribute as its source text, and the Button never called it. Every icon-only button has a Tooltip (GEO-959), so `<Tooltip.Trigger render={<Button … />}>` is Southpaw's most common pattern.
+- **Fix:** `keepRenderClassName(render)` (lib). When the element's className is a function, it swaps in a render function that merges the props as Base UI does, and passes a className function adding the Trigger's resolved classes to the element's own. The Button calls it with its state. Anything else passes through unchanged.
+- **Tests:** the Button's function is called with its state, and its class, Button's classes and no function source text are all present (it fails on the previous code). The Trigger's own function className still works.
+- **Swept (George: "a"):** every trigger and close part was rendered with `render={<Button className={fn} />}`.
+  - 10 more were affected, all styled: Accordion, Collapsible, ContextMenu, Menu, Menu's submenu, NavigationMenu, PreviewCard and Select triggers, and the Dialog and Drawer CloseButtons. Menubar's trigger was fixed through Menu's.
+  - The unstyled ones were already fine: the Dialog, AlertDialog, Drawer and Popover triggers and their Close parts.
+  - Toast's Close parts render their own Button. A consumer `render` replaces that, and no Southpaw class sits on the Base UI part, so there's nothing to fix there.
+
 ## 2026-11-28 — Shared `mergeRefs` (GEO-979)
 
 - The Trigger's private `mergeRefs` moved to `lib/merge-refs.ts`, unchanged, so Tooltip and the form-reset fix (Checkbox, Switch, RadioGroup, NumberField) share one copy. Behaviour is unchanged; tests and `pnpm verify tooltip` pass. At sign-off it gained React 19 ref-cleanup support (see packages/ui/LOG.md, GEO-979), which Tooltip's private copy didn't have.
