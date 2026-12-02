@@ -383,6 +383,7 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
       onChange,
       placeholder,
       disabled,
+      className,
       ...props
     },
     ref,
@@ -498,9 +499,10 @@ const PhoneInput = React.forwardRef<HTMLInputElement, PhoneInputProps>(
             disabled={disabled}
           />
         }
-        className="sm:max-w-64"
         _tightPrepend
         {...props}
+        // After the spread, merged: a consumer className used to replace the width (GEO-958)
+        className={cn("sm:max-w-64", className)}
       />
     );
   },
@@ -518,7 +520,7 @@ interface CardInputProps extends Omit<InputProps, "purpose" | "append"> {
 }
 
 const CardInput = React.forwardRef<HTMLInputElement, CardInputProps>(
-  ({ field = "number", allowedBrands, onBrandChange, onChange, ...props }, ref) => {
+  ({ field = "number", allowedBrands, onBrandChange, onChange, className, ...props }, ref) => {
     const [cardBrand, setCardBrand] = React.useState<CardBrand>("unknown");
 
     const handleChange = React.useCallback(
@@ -575,8 +577,9 @@ const CardInput = React.forwardRef<HTMLInputElement, CardInputProps>(
         placeholder={config.placeholder}
         onChange={handleChange}
         append={config.append}
-        className={config.className}
         {...props}
+        // After the spread, merged: a consumer className used to replace the width (GEO-958)
+        className={cn(config.className, className)}
       />
     );
   },
