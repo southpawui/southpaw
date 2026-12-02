@@ -1,5 +1,17 @@
 # Select — Change Log
 
+## 2026-12-02 — Preset values showed raw in the trigger (GEO-990, coordinator)
+
+- **Bug:** in the Default story's "Item-aligned" Select, the trigger showed "cherry" rather than "Cherry". It was on both branches, so it was already there.
+- **Cause: the stories, not the component.** Base UI's `Select.Value` can only show an item's label once it knows the items. They aren't mounted until the popup first opens, so a preset value with no `items` on `Select.Root` shows the raw value. That's Base UI's documented API: "When specified, `<Select.Value>` renders the label of the selected item instead of the raw value."
+- **Other stories:** every story with a preset or controlled value had it. That's six Roots: Item-aligned (cherry), Controlled/clearable, both Read-only ones (europe), and the two valid ones in States and Themes (mango).
+- **Fix:** the stories share `FRUITS` and `REGIONS` maps and pass `items` on every Root that has a value. The shared FruitSelect passes it too.
+- **Chromium:** the triggers now show "Cherry", "Mango" and "Europe" in Default, Read-only, States and Themes.
+- **Tests:** two.
+  - With `items`, the trigger shows "Cherry".
+  - Without it, Base UI shows "cherry". This documents why the stories pass it.
+- **Not changed in the component.** Base UI has no way to read the items' text before they mount. Deriving labels would mean rendering the list early, which works against its lazy popup.
+
 ## 2026-12-01 — `render={<Button className={fn} />}` keeps the function (GEO-958)
 
 - **Bug:** Select.Trigger has classes of its own, so Base UI's render merge joined a render element's function className into the class attribute as source text, and the element (a Button, say) never called it.

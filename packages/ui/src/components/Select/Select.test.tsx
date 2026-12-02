@@ -193,3 +193,45 @@ describe("Select.ItemIndicator", () => {
     expect(container.querySelector("[data-slot='select-item-indicator'] svg")).toBeInTheDocument();
   });
 });
+
+/* ============================================================
+ * A preset value shows its label (GEO-990: the "cherry" story bug)
+ * ============================================================ */
+describe("Select.Value with a preset value", () => {
+  function Fruit(props: Partial<React.ComponentProps<typeof Select.Root>>) {
+    return (
+      <Select.Root defaultValue="cherry" {...props}>
+        <Select.Trigger aria-label="Fruit">
+          <Select.Value placeholder="Select a fruit..." />
+        </Select.Trigger>
+        <Select.Portal>
+          <Select.Positioner>
+            <Select.Popup>
+              <Select.List>
+                <Select.Item value="apple">
+                  <Select.ItemText>Apple</Select.ItemText>
+                </Select.Item>
+                <Select.Item value="cherry">
+                  <Select.ItemText>Cherry</Select.ItemText>
+                </Select.Item>
+              </Select.List>
+            </Select.Popup>
+          </Select.Positioner>
+        </Select.Portal>
+      </Select.Root>
+    );
+  }
+
+  it("shows the item's label, not the raw value, when Root gets `items`", () => {
+    render(<Fruit items={{ apple: "Apple", cherry: "Cherry" }} />);
+    const trigger = screen.getByRole("combobox", { name: "Fruit" });
+    expect(trigger).toHaveTextContent("Cherry");
+    expect(trigger).not.toHaveTextContent("cherry");
+  });
+
+  it("without `items`, Base UI can only show the raw value before the popup opens", () => {
+    // Documents why every story with a preset value passes `items`
+    render(<Fruit />);
+    expect(screen.getByRole("combobox", { name: "Fruit" })).toHaveTextContent("cherry");
+  });
+});

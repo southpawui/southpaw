@@ -10,6 +10,20 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+/*
+ * Labels for the values. Select.Value shows the label only when Select.Root gets `items`: the
+ * items aren't mounted until the popup first opens, so without it a preset value shows raw
+ * ("cherry", not "Cherry"). Base UI's documented API; every story with a value passes it.
+ */
+const FRUITS = {
+  apple: "Apple",
+  banana: "Banana",
+  cherry: "Cherry",
+  grape: "Grape",
+  mango: "Mango",
+};
+const REGIONS = { europe: "Europe", americas: "Americas", asia: "Asia Pacific" };
+
 /* ---- Shared helper to reduce boilerplate ---- */
 function SelectItem({ value, children }: { value: string; children: React.ReactNode }) {
   return (
@@ -22,7 +36,7 @@ function SelectItem({ value, children }: { value: string; children: React.ReactN
 
 function FruitSelect(props?: Record<string, unknown>) {
   return (
-    <Select.Root {...props}>
+    <Select.Root items={FRUITS} {...props}>
       <Select.Trigger>
         <Select.Value placeholder="Select a fruit..." />
       </Select.Trigger>
@@ -63,7 +77,7 @@ export const Default: Story = {
 
       <Field.Root>
         <Field.Label>Item-aligned (native feel)</Field.Label>
-        <Select.Root defaultValue="cherry">
+        <Select.Root items={FRUITS} defaultValue="cherry">
           <Select.Trigger>
             <Select.Value placeholder="Select a fruit..." />
           </Select.Trigger>
@@ -138,7 +152,7 @@ function ClearableDemo() {
   return (
     <Field.Root>
       <Field.Label>Favourite fruit</Field.Label>
-      <Select.Root value={value} onValueChange={setValue}>
+      <Select.Root items={FRUITS} value={value} onValueChange={setValue}>
         <Select.Trigger onClear={value ? () => setValue(null) : undefined}>
           <Select.Value placeholder="Select a fruit..." />
         </Select.Trigger>
@@ -178,7 +192,7 @@ export const ReadOnly: Story = {
     <div className="sm:max-w-md">
       <Field.Root>
         <Field.Label>Assigned region</Field.Label>
-        <Select.Root defaultValue="europe" readOnly>
+        <Select.Root items={REGIONS} defaultValue="europe" readOnly>
           <Select.Trigger>
             <Select.Value />
           </Select.Trigger>
@@ -433,7 +447,7 @@ export const States: Story = {
         <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Valid</p>
         <Field.Root>
           <Field.Label>Fruit</Field.Label>
-          <Select.Root defaultValue="mango">
+          <Select.Root items={FRUITS} defaultValue="mango">
             <Select.Trigger valid>
               <Select.Value placeholder="Select a fruit..." />
             </Select.Trigger>
@@ -489,7 +503,7 @@ export const States: Story = {
         <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Read-only</p>
         <Field.Root>
           <Field.Label>Region</Field.Label>
-          <Select.Root defaultValue="europe" readOnly>
+          <Select.Root items={REGIONS} defaultValue="europe" readOnly>
             <Select.Trigger>
               <Select.Value />
             </Select.Trigger>
@@ -558,7 +572,7 @@ export const Themes: Story = {
             </Field.Root>
             <Field.Root>
               <Field.Label>Valid</Field.Label>
-              <Select.Root defaultValue="mango">
+              <Select.Root items={FRUITS} defaultValue="mango">
                 <Select.Trigger valid>
                   <Select.Value placeholder="Select..." />
                 </Select.Trigger>
