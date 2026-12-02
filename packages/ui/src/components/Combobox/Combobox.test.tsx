@@ -795,3 +795,33 @@ describe("Combobox size cascade", () => {
     expect(control()).toHaveAttribute("data-size", "sm");
   });
 });
+
+describe("Combobox chevron (GEO-990)", () => {
+  it("follows the text: 14px, 16px at lg", () => {
+    const { unmount } = render(<Harness size="md" />);
+    const svg = () =>
+      document.querySelector("[data-slot='combobox-trigger'] svg")!.getAttribute("class");
+    expect(svg()).toContain("size-3.5");
+    unmount();
+    render(<Harness size="lg" />);
+    expect(svg()).toContain("size-4");
+  });
+});
+
+describe("Combobox clear button (GEO-990: one rule with Select)", () => {
+  const clear = () => document.querySelector<HTMLElement>("[data-slot='combobox-clear']")!;
+
+  it("is max(24px, control height − 16px), like Select's", () => {
+    render(<Harness defaultValue="Apple" />);
+    expect(clear().className).toContain("size-[max(1.5rem,calc(var(--sp-cb-height)-1rem))]");
+    expect(clear().className).not.toMatch(/(^|\s)size-6(\s|$)/);
+  });
+
+  it("its X follows the chevron: 14px, 16px at lg", () => {
+    const { unmount } = render(<Harness defaultValue="Apple" size="md" />);
+    expect(clear().querySelector("svg")!.getAttribute("class")).toContain("size-3.5");
+    unmount();
+    render(<Harness defaultValue="Apple" size="lg" />);
+    expect(clear().querySelector("svg")!.getAttribute("class")).toContain("size-4");
+  });
+});
