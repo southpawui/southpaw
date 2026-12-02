@@ -7,6 +7,7 @@ import { Tooltip } from "../Tooltip/Tooltip";
 import { VisuallyHidden } from "../VisuallyHidden/VisuallyHidden";
 import { usePlatform } from "../Kbd/Kbd";
 import { cn } from "../../lib/cn";
+import { mergeClassName } from "../../lib/merge-class-name";
 import {
   useCopyToClipboard,
   defaultCopyMessages,
@@ -255,15 +256,18 @@ export const CopyButton = React.forwardRef<HTMLButtonElement, CopyButtonProps>(
         loading={status === "loading"}
         disabled={disabled}
         onClick={handleClick}
-        className={cn(
-          !label && iconOnlySize[size],
-          variant === "ghost" && "text-fg-muted",
-          // Disabled and loading inherit Button's cursor and no-hover; only this text hover is ours
-          variant === "ghost" && !inert && "hover:text-fg-default",
-          // Copied: no hover, no press, a default cursor (nothing to do here)
-          status === "copied" &&
-            "text-success hover:text-success cursor-default hover:bg-transparent active:scale-100",
-          status === "failed" && "text-danger hover:text-danger",
+        // mergeClassName: Button's className may be a function of its state (GEO-958)
+        className={mergeClassName(
+          cn(
+            !label && iconOnlySize[size],
+            variant === "ghost" && "text-fg-muted",
+            // Disabled and loading inherit Button's cursor and no-hover; only this text hover is ours
+            variant === "ghost" && !inert && "hover:text-fg-default",
+            // Copied: no hover, no press, a default cursor (nothing to do here)
+            status === "copied" &&
+              "text-success hover:text-success cursor-default hover:bg-transparent active:scale-100",
+            status === "failed" && "text-danger hover:text-danger",
+          ),
           className,
         )}
       >
