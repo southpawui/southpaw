@@ -1,5 +1,12 @@
 # NumberField — Change Log
 
+## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
+
+iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.
+
+- **Changed:** sizes `sm` and `md`, on the group (the input inherits it). `lg` was already 16px.
+- **Test:** sm and md carry the class, and lg doesn't need it. Fails without the change.
+
 ## 2026-11-29 — Takes a container's size (GEO-989)
 
 - **Change:** the Root resolves `size` with `useControlSize(prop)`, where it used to default to md.
