@@ -6,6 +6,7 @@ import { keepRenderClassName } from "./keep-render-class-name";
 import { Button } from "../components/Button/Button";
 import { Menu } from "../components/Menu/Menu";
 import { Menubar } from "../components/Menubar/Menubar";
+import { NavigationMenu } from "../components/NavigationMenu/NavigationMenu";
 import { expectFunctionClassName, functionClassName } from "../test-utils/function-class-name";
 
 describe("keepRenderClassName (GEO-958)", () => {
@@ -110,6 +111,18 @@ describe("styled triggers keep a render element's function className (GEO-958)",
             <Menubar.Trigger render={el} />
           </Menubar.Menu>
         </Menubar>
+      ),
+    ],
+    [
+      "NavigationMenu.Trigger",
+      (el) => (
+        <NavigationMenu.Root aria-label="Main" collapseBelow="never">
+          <NavigationMenu.List>
+            <NavigationMenu.Item value="a">
+              <NavigationMenu.Trigger render={el} />
+            </NavigationMenu.Item>
+          </NavigationMenu.List>
+        </NavigationMenu.Root>
       ),
     ],
   ];

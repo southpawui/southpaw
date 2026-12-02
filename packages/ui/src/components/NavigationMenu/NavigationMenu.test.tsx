@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NavigationMenu } from "./NavigationMenu";
+import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -477,5 +478,112 @@ describe("NavigationMenu", () => {
       await user.click(link);
       await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
+  });
+});
+
+describe("NavigationMenu function className (GEO-958)", () => {
+  function make() {
+    return {
+      list: functionClassName<{ open: boolean }>(),
+      item: functionClassName(),
+      trigger: functionClassName<{ open: boolean; disabled: boolean }>(),
+      content: functionClassName<{ open: boolean }>(),
+      innerLink: functionClassName<{ active: boolean }>(),
+      link: functionClassName<{ active: boolean }>(),
+    };
+  }
+  function FnNav({
+    fns,
+    collapse,
+  }: {
+    fns: ReturnType<typeof make>;
+    collapse: "never" | "always";
+  }) {
+    return (
+      <NavigationMenu.Root aria-label="Main" collapseBelow={collapse}>
+        <NavigationMenu.List className={fns.list}>
+          <NavigationMenu.Item value="products" className={fns.item}>
+            <NavigationMenu.Trigger className={fns.trigger}>Products</NavigationMenu.Trigger>
+            <NavigationMenu.Content className={fns.content}>
+              <NavigationMenu.Link href="#analytics" className={fns.innerLink}>
+                Analytics
+              </NavigationMenu.Link>
+            </NavigationMenu.Content>
+          </NavigationMenu.Item>
+          <NavigationMenu.Item>
+            <NavigationMenu.Link href="#pricing" active className={fns.link}>
+              Pricing
+            </NavigationMenu.Link>
+          </NavigationMenu.Item>
+        </NavigationMenu.List>
+      </NavigationMenu.Root>
+    );
+  }
+  const slot = (scope: ParentNode, name: string, index = 0) =>
+    scope.querySelectorAll(`[data-slot=navigation-menu-${name}]`)[index]!;
+
+  it("desktop: List, Item, Trigger, Content and Link get their own Base UI state", async () => {
+    const user = userEvent.setup();
+    const fns = make();
+    render(<FnNav fns={fns} collapse="never" />);
+    await user.click(button("Products"));
+    await waitFor(() => expect(slot(document, "content")).toBeTruthy());
+    expectFunctionClassName(slot(document, "list"), fns.list, {
+      base: "list-none",
+      state: { open: true },
+    });
+    expectFunctionClassName(slot(document, "item"), fns.item, { base: "relative" });
+    expectFunctionClassName(slot(document, "trigger"), fns.trigger, {
+      base: "inline-flex",
+      state: { open: true, disabled: false },
+    });
+    expectFunctionClassName(slot(document, "content"), fns.content, {
+      base: "p-2",
+      state: { open: true },
+    });
+    expectFunctionClassName(screen.getByRole("link", { name: "Pricing" }), fns.link, {
+      base: "inline-flex",
+      state: { active: true },
+    });
+  });
+
+  it("stacked (drawer): the same functions get NavigationMenu-shaped state mapped from the Accordion", async () => {
+    const user = userEvent.setup();
+    const fns = make();
+    render(<FnNav fns={fns} collapse="always" />);
+    await user.click(button("Menu"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Products" }));
+    // List: open = a section is expanded; Item: {}; Trigger: { open, disabled }
+    expectFunctionClassName(slot(dialog, "list"), fns.list, {
+      base: "list-none",
+      state: { open: true },
+    });
+    expectFunctionClassName(slot(dialog, "item"), fns.item, { base: "transition-colors" });
+    expectFunctionClassName(slot(dialog, "trigger"), fns.trigger, {
+      base: "w-full",
+      state: { open: true, disabled: false },
+    });
+    // Content: was dropped in the drawer; now mapped from the Accordion panel
+    expectFunctionClassName(slot(dialog, "content"), fns.content, {
+      base: "overflow-hidden",
+      state: { open: true },
+    });
+    expect(fns.content).toHaveBeenCalledWith(
+      expect.objectContaining({ transitionStatus: expect.anything(), activationDirection: null }),
+    );
+    // Links are plain links in the drawer: resolved with Link state { active }
+    expectFunctionClassName(within(dialog).getByRole("link", { name: "Pricing" }), fns.link, {
+      base: "cursor-pointer",
+      state: { active: true },
+    });
+    expectFunctionClassName(
+      within(dialog).getByRole("link", { name: "Analytics" }),
+      fns.innerLink,
+      {
+        base: "cursor-pointer",
+        state: { active: false },
+      },
+    );
   });
 });

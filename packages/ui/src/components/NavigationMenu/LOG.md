@@ -1,5 +1,29 @@
 # NavigationMenu — Change Log
 
+## 2026-12-01 — `render={<Button className={fn} />}` keeps the function (GEO-958)
+
+- **Bug:** NavigationMenu.Trigger (desktop) has classes of its own, so Base UI's render merge joined a render element's function className into the class attribute as source text, and the element (a Button, say) never called it.
+- **Fix:** `render={keepRenderClassName(render)}` (lib/keep-render-class-name), as for Tooltip.Trigger. The element calls its function with its own state, and the part's classes are added to the result.
+- **Test:** lib/keep-render-class-name.test.tsx renders it with `render={<Button className={fn} />}` and checks that the function is called, its class is applied, and no source text appears. It fails on the previous code.
+
+## 2026-11-29 — A state-function className is kept (GEO-958)
+
+Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`).
+
+- **Desktop:** List, Content and Link used `cn(…, className as string)` on the Base UI part. They now use `mergeClassName`, so a function gets the part's own Base UI state. Item and Trigger already merged correctly.
+- **Stacked (drawer, More list):** the same parts render as Accordion parts (Root, Item, Trigger, Panel) or as a plain link, whose state has a different shape. A consumer's function is typed for NavigationMenu state, so it's now called with NavigationMenu-shaped state built from the Accordion's (`mapClassNameState` in lib/merge-class-name):
+
+  | Part    | Renders as (stacked)       | State passed to the consumer's function                                                                          |
+  | ------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+  | List    | Accordion.Root (`<ul>`)    | `{ open: value.length > 0 }` (a section is expanded)                                                             |
+  | Item    | Accordion.Item (`<li>`)    | `{}` (NavigationMenu.Item has no state)                                                                          |
+  | Trigger | Accordion.Trigger          | `{ open, disabled }` from the Accordion trigger                                                                  |
+  | Content | Accordion.Panel            | `{ open, transitionStatus }` from the panel, and `activationDirection: null` (no direction in a drawer)          |
+  | Link    | StackedLink (a plain link) | `{ active }`, resolved with `resolveClassName`; `active` is the link's `isPage`, as desktop passes it to Base UI |
+
+- **Also fixed:** in the drawer, Content didn't pass the consumer's `className` at all, string or function. It does now.
+- **Tests:** desktop (each part's own state) and stacked (the mapped state, inside the drawer), with each function's class and Southpaw's classes both present. Both fail on the previous code.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `NavigationMenu.parts.tsx` (`"use client"`, one named export per part). `NavigationMenu.tsx` is now a server-safe entry that rebuilds the `NavigationMenu` namespace and re-exports its types and helpers, so `<NavigationMenu.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.
