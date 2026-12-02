@@ -1,5 +1,16 @@
 # Combobox — Change Log
 
+## 2026-12-02 — The chevron follows the size (GEO-990)
+
+- **Change:** the trigger chevron and the full-screen field button's chevron are now 14px, and 16px at lg, matching Select (George, GEO-990 2a; Mantine, Chakra and Spectrum scale it).
+- **Scope:** two class changes in `combobox-shared`, so Autocomplete's trigger gets the same.
+- **Test:** md is size-3.5 and lg is size-4.
+- **The clear button follows the same rule as Select's** (coordinator review):
+  - The X is 14px, or 16px at lg.
+  - `controlButtonClasses` is now `max(24px, control height − 16px)` rather than a fixed `size-6`, so the clear and chevron buttons are 24/24/32px at default density. Chip and count buttons keep their own `size-5`.
+  - In Chromium, Combobox matches Select in Sizes and Density, centred (dy 0).
+  - **Tests:** 2 (the formula, and the X at md and lg).
+
 ## 2026-11-29 — A state-function className is kept (GEO-958)
 
 Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`). Combobox and Autocomplete share this code (combobox-shared.tsx).

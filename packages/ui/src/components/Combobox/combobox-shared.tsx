@@ -394,9 +394,13 @@ const inputClasses = cn(
   "disabled:cursor-not-allowed",
 );
 
-/** Small square icon button inside the control (clear, chevron, chip remove). */
+/**
+ * Small square icon button inside the control (clear, chevron). max(24px, control height − 16px),
+ * the same rule as Select's clear (GEO-990): 24px at sm and md, 32px at lg, never under the
+ * WCAG 2.5.8 minimum. Chip and count buttons set their own `size-5`.
+ */
 const controlButtonClasses = cn(
-  "text-fg-muted inline-flex size-6 shrink-0 items-center justify-center rounded-[calc(var(--sp-nested-radius,var(--radius-DEFAULT))-2px)] outline-none",
+  "text-fg-muted inline-flex size-[max(1.5rem,calc(var(--sp-cb-height)-1rem))] shrink-0 items-center justify-center rounded-[calc(var(--sp-nested-radius,var(--radius-DEFAULT))-2px)] outline-none",
   "transition-colors duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
   "hover:text-fg-default hover:bg-[var(--sp-state-hover)]",
   "focus-visible:sp-focus-ring",
@@ -813,7 +817,8 @@ export function createInput(kind: ComboboxKind) {
             <CaretDown
               aria-hidden="true"
               weight="bold"
-              className="text-fg-muted size-3.5 shrink-0"
+              // The chevron follows the text: 16px at lg (GEO-990, as Select)
+              className={cn("text-fg-muted shrink-0", ctx.size === "lg" ? "size-4" : "size-3.5")}
             />
           </Trigger>
         );
@@ -921,7 +926,8 @@ export function createInput(kind: ComboboxKind) {
                       "group-has-[input:disabled]/cb-control:hidden group-has-[input[readonly]]/cb-control:hidden",
                     )}
                   >
-                    <X aria-hidden="true" className="size-3.5" />
+                    {/* The X follows the chevron: 14px, 16px at lg (GEO-990) */}
+                    <X aria-hidden="true" className={ctx.size === "lg" ? "size-4" : "size-3.5"} />
                   </BaseCombobox.Clear>
                 </IconTooltip>
               )}
@@ -944,7 +950,10 @@ export function createInput(kind: ComboboxKind) {
                       <CaretDown
                         aria-hidden="true"
                         weight="bold"
-                        className="size-3.5 transition-transform duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)] group-aria-expanded/cb-trigger:rotate-180 motion-reduce:transition-none"
+                        className={cn(
+                          ctx.size === "lg" ? "size-4" : "size-3.5",
+                          "transition-transform duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)] group-aria-expanded/cb-trigger:rotate-180 motion-reduce:transition-none",
+                        )}
                       />
                     </Trigger>
                   </IconTooltip>
