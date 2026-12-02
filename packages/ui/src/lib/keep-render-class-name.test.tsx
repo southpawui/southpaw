@@ -12,6 +12,7 @@ import { Drawer } from "../components/Drawer/Drawer";
 import { Menu } from "../components/Menu/Menu";
 import { Menubar } from "../components/Menubar/Menubar";
 import { NavigationMenu } from "../components/NavigationMenu/NavigationMenu";
+import { PreviewCard } from "../components/PreviewCard/PreviewCard";
 import { expectFunctionClassName, functionClassName } from "../test-utils/function-class-name";
 
 describe("keepRenderClassName (GEO-958)", () => {
@@ -171,6 +172,14 @@ describe("styled triggers keep a render element's function className (GEO-958)",
             </NavigationMenu.Item>
           </NavigationMenu.List>
         </NavigationMenu.Root>
+      ),
+    ],
+    [
+      "PreviewCard.Trigger",
+      (el) => (
+        <PreviewCard.Root>
+          <PreviewCard.Trigger render={el} />
+        </PreviewCard.Root>
       ),
     ],
   ];
