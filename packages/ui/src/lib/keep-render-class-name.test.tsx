@@ -5,6 +5,7 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { keepRenderClassName } from "./keep-render-class-name";
 import { Button } from "../components/Button/Button";
 import { Accordion } from "../components/Accordion/Accordion";
+import { Collapsible } from "../components/Collapsible/Collapsible";
 import { Menu } from "../components/Menu/Menu";
 import { Menubar } from "../components/Menubar/Menubar";
 import { NavigationMenu } from "../components/NavigationMenu/NavigationMenu";
@@ -88,6 +89,14 @@ describe("styled triggers keep a render element's function className (GEO-958)",
             <Accordion.Panel>Panel</Accordion.Panel>
           </Accordion.Item>
         </Accordion.Root>
+      ),
+    ],
+    [
+      "Collapsible.Trigger",
+      (el) => (
+        <Collapsible.Root>
+          <Collapsible.Trigger render={el} />
+        </Collapsible.Root>
       ),
     ],
     [
