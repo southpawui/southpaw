@@ -1,5 +1,13 @@
 # CopyButton — Change Log
 
+## 2026-11-29 — A state-function className is kept (GEO-958)
+
+Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`).
+
+- **className** (Button's, which may be a function of Button's state) went through `cn()`. It now uses `mergeClassName`.
+- That wasn't enough on its own. CopyButton always renders its Button through `Tooltip.Trigger render={button}`, and Base UI stringified the function there: see Tooltip/LOG.md. Both are fixed.
+- **Test:** a function className is called with Button's state (`{ disabled: false }`), and its class and `text-fg-muted` (ghost) are both on the button. It fails on the previous code.
+
 ## 2026-11-28 — Sign-off (GEO-978)
 
 George signed off CopyButton ("go with recommendations"), with cursor option (a), fixed in Button and Toggle as their own commits.

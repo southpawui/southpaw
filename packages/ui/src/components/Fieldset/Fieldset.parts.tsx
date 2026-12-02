@@ -39,11 +39,12 @@ const Root = React.forwardRef<HTMLFieldSetElement, React.ComponentProps<typeof B
         <BaseFieldset.Root
           ref={ref}
           data-slot="fieldset"
-          className={cn(
-            "border-border-default rounded-lg border p-6",
+          // mergeClassName: a state-function className is kept (GEO-958)
+          className={mergeClassName(
             // No container opacity when disabled (GEO-962): the controls and Field.Labels inside dim
             // themselves (native :disabled / Base UI data-disabled from this Fieldset), so dimming the
             // container too left them at ~0.14. Only the legend and description dim here.
+            "border-border-default rounded-lg border p-6",
             className,
           )}
           {...props}

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { X } from "@phosphor-icons/react";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 
@@ -236,6 +237,8 @@ const CloseButton = React.forwardRef<
     )}
     aria-label="Close"
     {...props}
+    // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+    render={keepRenderClassName(props.render)}
   >
     <X weight="bold" className="h-4 w-4" />
   </BaseDialog.Close>

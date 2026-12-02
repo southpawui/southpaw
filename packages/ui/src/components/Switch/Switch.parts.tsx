@@ -125,24 +125,27 @@ const Thumb = React.forwardRef<HTMLSpanElement, ThumbProps>(
       <BaseSwitch.Thumb
         ref={ref}
         data-slot="switch-thumb"
-        className={cn(
-          // Base
-          "bg-surface-base pointer-events-none block rounded-full shadow-sm",
-          // Size — slightly larger when labels or icons present
-          hasLabels || hasIcons ? "h-[22px] w-[22px]" : "h-5 w-5",
-          // Centre icons inside thumb
-          hasIcons && "flex items-center justify-center",
-          // Position — unchecked
-          "translate-x-0.5",
-          // Transition
-          "transition-transform duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-          "motion-reduce:transition-none",
-          // Checked position
-          hasLabels
-            ? "data-[checked]:translate-x-[32px]" // track(56) - thumb(22) - offset(2) = 32px
-            : hasIcons
-              ? "data-[checked]:translate-x-[20px]" // track(44) - thumb(22) - offset(2) = 20px
-              : "data-[checked]:translate-x-[22px]", // track(44) - thumb(20) - offset(2) = 22px
+        // mergeClassName: a state-function className is kept (GEO-958)
+        className={mergeClassName(
+          cn(
+            // Base
+            "bg-surface-base pointer-events-none block rounded-full shadow-sm",
+            // Size — slightly larger when labels or icons present
+            hasLabels || hasIcons ? "h-[22px] w-[22px]" : "h-5 w-5",
+            // Centre icons inside thumb
+            hasIcons && "flex items-center justify-center",
+            // Position — unchecked
+            "translate-x-0.5",
+            // Transition
+            "transition-transform duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
+            "motion-reduce:transition-none",
+            // Checked position
+            hasLabels
+              ? "data-[checked]:translate-x-[32px]" // track(56) - thumb(22) - offset(2) = 32px
+              : hasIcons
+                ? "data-[checked]:translate-x-[20px]" // track(44) - thumb(22) - offset(2) = 20px
+                : "data-[checked]:translate-x-[22px]", // track(44) - thumb(20) - offset(2) = 22px
+          ),
           className,
         )}
         {...props}

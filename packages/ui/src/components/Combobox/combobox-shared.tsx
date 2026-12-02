@@ -9,7 +9,7 @@ import { Autocomplete as BaseAutocomplete } from "@base-ui/react/autocomplete";
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { CaretDown, Check, CheckCircle, Plus, WarningCircle, X } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
-import { mergeClassName } from "../../lib/merge-class-name";
+import { mapClassNameState, mergeClassName } from "../../lib/merge-class-name";
 import { menuItemClasses, type MenuHighlight, type MenuSize } from "../Menu/Menu";
 import { ScrollArea } from "../ScrollArea/ScrollArea";
 import { Spinner } from "../Spinner/Spinner";
@@ -742,6 +742,9 @@ export function createInput(kind: ComboboxKind) {
         ctx.fullScreenInputRef.current = {
           props: {
             ...props,
+            // The real input moves to the sheet, so its className goes with it (GEO-958: it
+            // was left behind, so the sheet's input lost it, string or function)
+            className,
             "aria-describedby": ariaDescribedBy,
             onKeyDown: handleKeyDown,
             onPaste: handlePaste,
@@ -762,11 +765,27 @@ export function createInput(kind: ComboboxKind) {
           <Trigger
             data-slot={`${kind}-control`}
             data-full-screen=""
+            // Full screen: this button replaces the control, so controlProps land here too
+            // (George: "a"). Spread first, so the button's own props win.
+            {...(controlProps as React.ComponentProps<typeof Trigger>)}
             aria-label={(props["aria-label"] as string | undefined) ?? undefined}
-            className={cn(
-              controlClasses(ctx),
-              "cursor-default gap-2 pe-2 text-start",
-              triggerOpenClasses,
+            className={mergeClassName(
+              cn(controlClasses(ctx), "cursor-default gap-2 pe-2 text-start", triggerOpenClasses),
+              // The inline control's state: Base UI's Trigger and InputGroup states have the
+              // same shape (Field state + open, disabled, readOnly, popupSide, listEmpty,
+              // placeholder), mapped field by field so the types stay checked (GEO-958)
+              mapClassNameState(
+                controlProps?.className,
+                (state: BaseCombobox.Trigger.State): BaseCombobox.InputGroup.State => ({
+                  ...state,
+                  open: state.open,
+                  disabled: state.disabled,
+                  readOnly: state.readOnly,
+                  popupSide: state.popupSide,
+                  listEmpty: state.listEmpty,
+                  placeholder: state.placeholder,
+                }),
+              ),
             )}
           >
             {startIcon != null && (
@@ -836,7 +855,8 @@ export function createInput(kind: ComboboxKind) {
             data-valid={ctx.valid && !ctx.warning ? "" : undefined}
             data-warning={ctx.warning ? "" : undefined}
             {...controlProps}
-            className={cn(controlClasses(ctx), controlProps?.className)}
+            // mergeClassName: a state-function className is kept (GEO-958)
+            className={mergeClassName(controlClasses(ctx), controlProps?.className)}
           >
             {startIcon != null && (
               <span
@@ -1052,10 +1072,9 @@ export function createContent(kind: ComboboxKind) {
             align="start"
             data-slot={`${kind}-positioner`}
             {...positionerProps}
-            className={cn(
-              "z-50 outline-none",
-              ctx.fullScreen && fullScreenPositioner,
-              positionerProps?.className as string,
+            className={mergeClassName(
+              cn("z-50 outline-none", ctx.fullScreen && fullScreenPositioner),
+              positionerProps?.className,
             )}
           >
             <BaseCombobox.Popup
@@ -1184,7 +1203,7 @@ function ListScroller({
         }}
         viewportProps={{
           ...viewportProps,
-          className: cn("max-h-[inherit]", viewportProps?.className as string),
+          className: mergeClassName("max-h-[inherit]", viewportProps?.className),
           render: (
             renderProps: React.HTMLAttributes<HTMLDivElement> & { ref?: React.Ref<HTMLDivElement> },
           ) => (
@@ -1197,9 +1216,9 @@ function ListScroller({
             />
           ),
         }}
-        className={cn(
+        className={mergeClassName(
           "flex min-h-0 flex-1 flex-col [&>[data-slot=scroll-area-viewport]]:min-h-0 [&>[data-slot=scroll-area-viewport]]:flex-1",
-          className as string,
+          className,
         )}
         {...rest}
       >
@@ -1861,10 +1880,9 @@ export function FullScreenHeader({ kind }: { kind: ComboboxKind }) {
           data-slot={`${kind}-input`}
           aria-label={typeof title === "string" ? title : undefined}
           {...inputProps}
-          className={cn(
-            inputClasses,
-            handoff?.startIcon == null && "ps-3",
-            inputProps.className as string,
+          className={mergeClassName(
+            cn(inputClasses, handoff?.startIcon == null && "ps-3"),
+            inputProps.className,
           )}
         />
       </div>

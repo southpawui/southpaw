@@ -1,5 +1,9 @@
 # Menubar — Change Log
 
+## 2026-12-01 — `render={<Button className={fn} />}` keeps the function (GEO-958)
+
+- Menubar.Trigger is Menu.Trigger with menubar classes, so the Menu.Trigger fix covers it (see Menu/LOG.md). Its own case in lib/keep-render-class-name.test.tsx fails on the previous code.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Menubar.parts.tsx` (`"use client"`, one named export per part). `Menubar.tsx` is now a server-safe entry that rebuilds the `Menubar` namespace and re-exports its types and helpers, so `<Menubar.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

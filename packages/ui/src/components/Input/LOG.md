@@ -1,5 +1,12 @@
 # Input — Change Log
 
+## 2026-11-29 — Phone and Card keep their width with a consumer className (GEO-958)
+
+- **Bug:** Input.Phone set `className="sm:max-w-64"` and Input.Card its field width (`sm:max-w-56`, `-28`, `-20`) _before_ spreading `{...props}`. So any consumer `className`, even `mb-2`, replaced the width instead of adding to it.
+- **Fix:** `className` is destructured and merged after the spread (`cn(width, className)`). A consumer width still wins through tailwind-merge.
+- **No function className here:** Input's `className` is typed `string` on purpose (it styles the outer input group), so GEO-958's function case can't reach it. The new `cn` type guard confirms it.
+- **Tests:** Phone and each Card field keep their width plus the consumer's class (both fail on the previous code), and a consumer width still overrides.
+
 ## 2026-11-29 — Sign-off (GEO-954)
 
 George signed off Input sizes ("sign off input, a").

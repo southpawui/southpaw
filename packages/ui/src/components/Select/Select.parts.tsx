@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { CaretDown, Check, X } from "@phosphor-icons/react";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { Button } from "../Button/Button";
@@ -46,6 +47,8 @@ const Trigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
         className,
       )}
       {...props}
+      // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+      render={keepRenderClassName(props.render)}
     >
       {children ?? <Value />}
       <span className="flex shrink-0 items-center gap-1.5">

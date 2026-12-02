@@ -324,3 +324,36 @@ describe("Input.Phone code picker, disabled", () => {
     expect(screen.getByRole("combobox", { name: "Country code" })).toHaveAttribute("data-disabled");
   });
 });
+
+describe("Input.Phone / Input.Card keep their width with a consumer className (GEO-958)", () => {
+  const group = (el: HTMLElement) => el.closest("[data-slot=input-group]")!;
+
+  it("Phone: the className is added, sm:max-w-64 stays", () => {
+    render(<Input.Phone aria-label="Phone" className="mb-2" />);
+    const box = group(screen.getByRole("textbox", { name: "Phone" }));
+    expect(box).toHaveClass("mb-2", "sm:max-w-64");
+  });
+
+  it("Card: the className is added, each field's width stays", () => {
+    render(
+      <>
+        <Input.Card aria-label="Card" className="mb-2" />
+        <Input.Card field="expiry" aria-label="Expiry" className="mb-2" />
+        <Input.Card field="cvv" aria-label="CVV" className="mb-2" />
+      </>,
+    );
+    expect(group(screen.getByRole("textbox", { name: "Card" }))).toHaveClass("mb-2", "sm:max-w-56");
+    expect(group(screen.getByRole("textbox", { name: "Expiry" }))).toHaveClass(
+      "mb-2",
+      "sm:max-w-28",
+    );
+    expect(group(screen.getByRole("textbox", { name: "CVV" }))).toHaveClass("mb-2", "sm:max-w-20");
+  });
+
+  it("a consumer width still wins (tailwind-merge)", () => {
+    render(<Input.Phone aria-label="Phone" className="sm:max-w-80" />);
+    const box = group(screen.getByRole("textbox", { name: "Phone" }));
+    expect(box).toHaveClass("sm:max-w-80");
+    expect(box).not.toHaveClass("sm:max-w-64");
+  });
+});

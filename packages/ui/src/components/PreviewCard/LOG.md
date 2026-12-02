@@ -1,5 +1,11 @@
 # PreviewCard — Change Log
 
+## 2026-12-01 — `render={<Button className={fn} />}` keeps the function (GEO-958)
+
+- **Bug:** PreviewCard.Trigger has classes of its own, so Base UI's render merge joined a render element's function className into the class attribute as source text, and the element (a Button, say) never called it.
+- **Fix:** `render={keepRenderClassName(render)}` (lib/keep-render-class-name), as for Tooltip.Trigger. The element calls its function with its own state, and the part's classes are added to the result.
+- **Test:** lib/keep-render-class-name.test.tsx renders it with `render={<Button className={fn} />}` and checks that the function is called, its class is applied, and no source text appears. It fails on the previous code.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `PreviewCard.parts.tsx` (`"use client"`, one named export per part). `PreviewCard.tsx` is now a server-safe entry that rebuilds the `PreviewCard` namespace and re-exports its types and helpers, so `<PreviewCard.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

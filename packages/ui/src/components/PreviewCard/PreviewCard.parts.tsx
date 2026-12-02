@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { PreviewCard as BasePreviewCard } from "@base-ui/react/preview-card";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 
@@ -379,6 +380,8 @@ const Trigger = React.forwardRef<HTMLAnchorElement, TriggerProps>(
         )}
         {...touchHandlers}
         {...props}
+        // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+        render={keepRenderClassName(props.render)}
       />
     );
   },

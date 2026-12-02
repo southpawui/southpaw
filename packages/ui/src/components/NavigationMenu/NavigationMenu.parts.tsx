@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { NavigationMenu as BaseNavigationMenu } from "@base-ui/react/navigation-menu";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
-import { mergeClassName } from "../../lib/merge-class-name";
+import { mapClassNameState, mergeClassName, resolveClassName } from "../../lib/merge-class-name";
 import { focusRingClasses } from "../../lib/link";
 import { Link as NavLink, type LinkProps } from "../Link/Link";
 import { Accordion } from "../Accordion/Accordion";
@@ -498,7 +499,14 @@ const StackedList = React.forwardRef<HTMLUListElement, NavigationMenuListProps>(
       ref={ref as unknown as React.Ref<HTMLDivElement>}
       render={<ul />}
       data-slot="navigation-menu-list"
-      className={cn("m-0 list-none p-0", className as string)}
+      // The consumer's className expects List state ({ open }): map it from Accordion.Root's
+      // (GEO-958). Open = a section is expanded.
+      className={mergeClassName(
+        "m-0 list-none p-0",
+        mapClassNameState(className, (state: { value: unknown[] }) => ({
+          open: state.value.length > 0,
+        })),
+      )}
     >
       {children}
     </Accordion.Root>
@@ -673,11 +681,13 @@ const DesktopList = React.forwardRef<HTMLUListElement, NavigationMenuListProps>(
   }, [root.indicator]);
 
   const vertical = root.orientation === "vertical";
-  const ulClasses = cn(
-    "m-0 flex list-none p-0",
-    vertical ? "flex-col items-stretch gap-0.5" : "items-center gap-1",
-    overflow === "scroll" && "w-max",
-    className as string,
+  const ulClasses = mergeClassName(
+    cn(
+      "m-0 flex list-none p-0",
+      vertical ? "flex-col items-stretch gap-0.5" : "items-center gap-1",
+      overflow === "scroll" && "w-max",
+    ),
+    className,
   );
 
   const indicatorBar = root.indicator && (
@@ -833,7 +843,8 @@ const Item = React.forwardRef<HTMLLIElement, NavigationMenuItemProps>((props, re
           value={value}
           render={<li />}
           data-slot="navigation-menu-item"
-          className={className as string}
+          // Item state is {} (GEO-958)
+          className={mapClassNameState(className, () => ({}))}
           {...(rest as object)}
         >
           {children}
@@ -881,7 +892,14 @@ const Trigger = React.forwardRef<HTMLButtonElement, NavigationMenuTriggerProps>(
           ref={ref}
           data-slot="navigation-menu-trigger"
           aria-current={item.current ? "true" : undefined}
-          className={cn(item.current && stackedCurrent, className as string)}
+          // Trigger state ({ open, disabled }) from Accordion.Trigger's (GEO-958)
+          className={mergeClassName(
+            cn(item.current && stackedCurrent),
+            mapClassNameState(className, (state: { open: boolean; disabled: boolean }) => ({
+              open: state.open,
+              disabled: state.disabled,
+            })),
+          )}
         >
           {children}
         </Accordion.Trigger>
@@ -918,6 +936,8 @@ const DesktopTrigger = React.forwardRef<HTMLButtonElement, NavigationMenuTrigger
           className,
         )}
         {...rest}
+        // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+        render={keepRenderClassName(rest.render)}
       >
         {children}
         {icon !== null && (
@@ -945,6 +965,7 @@ DesktopTrigger.displayName = "NavigationMenu.DesktopTrigger";
  * ============================================================ */
 
 export type NavigationMenuContentProps = BaseNavigationMenu.Content.Props;
+type NavigationMenuContentState = BaseNavigationMenu.Content.State;
 
 const Content = React.forwardRef<HTMLDivElement, NavigationMenuContentProps>((props, ref) => {
   const { className, children, keepMounted, ...rest } = props;
@@ -956,6 +977,19 @@ const Content = React.forwardRef<HTMLDivElement, NavigationMenuContentProps>((pr
       <Accordion.Panel
         ref={ref}
         data-slot="navigation-menu-content"
+        // Was dropped in the drawer (even a string). Content state from Accordion.Panel's;
+        // there's no activation direction in a drawer (GEO-958).
+        className={mapClassNameState(
+          className,
+          (state: {
+            open: boolean;
+            transitionStatus: NavigationMenuContentState["transitionStatus"];
+          }) => ({
+            open: state.open,
+            transitionStatus: state.transitionStatus,
+            activationDirection: null,
+          }),
+        )}
         contentProps={{
           // Desktop panel widths and multi-column grids don't fit a drawer: stack them
           className:
@@ -973,17 +1007,19 @@ const Content = React.forwardRef<HTMLDivElement, NavigationMenuContentProps>((pr
       ref={ref}
       data-slot="navigation-menu-content"
       keepMounted={keepMounted}
-      className={cn(
-        "h-full w-[calc(100vw-2rem)] p-2 sm:w-max",
-        "transition-[opacity,translate] duration-[var(--sp-duration-normal)] ease-[var(--sp-easing-default)] motion-reduce:transition-none",
-        "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-        // Slide in from the side the pointer came from (Base UI activation direction)
-        morph &&
-          cn(
-            "data-[starting-style]:data-[activation-direction=left]:-translate-x-1/4 data-[starting-style]:data-[activation-direction=right]:translate-x-1/4",
-            "data-[ending-style]:data-[activation-direction=left]:translate-x-1/4 data-[ending-style]:data-[activation-direction=right]:-translate-x-1/4",
-          ),
-        className as string,
+      className={mergeClassName(
+        cn(
+          "h-full w-[calc(100vw-2rem)] p-2 sm:w-max",
+          "transition-[opacity,translate] duration-[var(--sp-duration-normal)] ease-[var(--sp-easing-default)] motion-reduce:transition-none",
+          "data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
+          // Slide in from the side the pointer came from (Base UI activation direction)
+          morph &&
+            cn(
+              "data-[starting-style]:data-[activation-direction=left]:-translate-x-1/4 data-[starting-style]:data-[activation-direction=right]:translate-x-1/4",
+              "data-[ending-style]:data-[activation-direction=left]:translate-x-1/4 data-[ending-style]:data-[activation-direction=right]:-translate-x-1/4",
+            ),
+        ),
+        className,
       )}
       {...rest}
     >
@@ -1105,7 +1141,8 @@ const Link = React.forwardRef<HTMLAnchorElement, NavigationMenuLinkProps>((props
           panelStyle,
           !inContent && "min-h-[var(--sp-control-height)] font-medium",
           current && stackedCurrent,
-          className as string,
+          // A plain link here: resolve Link state ({ active }) as desktop would (GEO-958)
+          resolveClassName(className, { active: isPage }),
         )}
         ariaCurrent={isPage ? "page" : isSection ? "true" : undefined}
         onClick={onClick as React.MouseEventHandler<HTMLAnchorElement> | undefined}
@@ -1132,18 +1169,20 @@ const Link = React.forwardRef<HTMLAnchorElement, NavigationMenuLinkProps>((props
       // Link adds the new-tab icon, hidden text and rel.
       render={<NavLink {...navLinkOptions} render={render as LinkProps["render"]} />}
       onClick={onClick}
-      className={cn(
-        inContent
-          ? panelStyle
-          : cn(
-              topLevelItem,
-              triggerSize[size],
-              "no-underline",
-              rich && "gap-2",
-              vertical && "w-full",
-              (!root || !root.indicator) && fillHighlight,
-            ),
-        className as string,
+      className={mergeClassName(
+        cn(
+          inContent
+            ? panelStyle
+            : cn(
+                topLevelItem,
+                triggerSize[size],
+                "no-underline",
+                rich && "gap-2",
+                vertical && "w-full",
+                (!root || !root.indicator) && fillHighlight,
+              ),
+        ),
+        className,
       )}
       {...rest}
     >

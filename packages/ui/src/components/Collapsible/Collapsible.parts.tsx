@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Collapsible as BaseCollapsible } from "@base-ui/react/collapsible";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName, resolveClassName } from "../../lib/merge-class-name";
 
@@ -360,6 +361,8 @@ const Trigger = React.forwardRef<HTMLButtonElement, CollapsibleTriggerProps>((pr
         className,
       )}
       {...rest}
+      // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+      render={keepRenderClassName(rest.render)}
     >
       {iconPosition === "start" && iconNode}
       {!iconOnly && (

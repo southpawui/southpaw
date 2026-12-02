@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CopyButton, copyText, htmlToText, useCopyToClipboard } from "./CopyButton";
+import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
 import { destroyAnnouncer } from "../../lib/announce";
 
 const announcer = () => document.querySelector("[data-slot=announcer]");
@@ -345,5 +346,16 @@ describe("CopyButton", () => {
     );
     const source = readFileSync(join(__dirname, "CopyButton.tsx"), "utf8");
     expect(source.startsWith('"use client"')).toBe(true);
+  });
+});
+
+describe("CopyButton function className (GEO-958)", () => {
+  it("called with Button's state, result applied next to Southpaw's classes", () => {
+    const fn = functionClassName<{ disabled: boolean }>();
+    render(<CopyButton value="x" label variant="ghost" className={fn} />);
+    expectFunctionClassName(screen.getByRole("button", { name: /Copy/ }), fn, {
+      base: "text-fg-muted",
+      state: { disabled: false },
+    });
   });
 });

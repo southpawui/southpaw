@@ -10,6 +10,7 @@ import {
   MagnifyingGlass,
   X,
 } from "@phosphor-icons/react";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { defaultLinkLabels, getLinkBehaviour } from "../../lib/link";
@@ -559,6 +560,8 @@ const Trigger = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof 
       data-slot="menu-trigger"
       className={mergeClassName(cn(menuTriggerOpenClasses), className)}
       {...props}
+      // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+      render={keepRenderClassName(props.render)}
     />
   ),
 );
@@ -751,7 +754,7 @@ const Item = React.forwardRef<HTMLElement, MenuItemProps>((props, ref) => {
       onClick={blocked ? undefined : onClick}
       {...ariaProps}
       {...dataProps}
-      className={cn(rowClasses, className as string)}
+      className={mergeClassName(rowClasses, className)}
       {...itemProps}
     >
       {body}
@@ -801,7 +804,7 @@ const LinkItem = React.forwardRef<Element, MenuLinkItemProps>((props, ref) => {
       rel={mergedRel}
       {...ariaProps}
       {...dataProps}
-      className={cn(rowClasses, className as string)}
+      className={mergeClassName(rowClasses, className)}
       {...itemProps}
     >
       {body}
@@ -853,8 +856,10 @@ const SubmenuTrigger = React.forwardRef<HTMLElement, MenuSubmenuTriggerProps>((p
       label={textLabel(children, label)}
       {...ariaProps}
       {...dataProps}
-      className={cn(rowClasses, className as string)}
+      className={mergeClassName(rowClasses, className)}
       {...itemProps}
+      // render={<Button className={fn} />}: keep the function for the element (GEO-958)
+      render={keepRenderClassName(itemProps.render)}
     >
       {body}
     </BaseMenu.SubmenuTrigger>
@@ -905,7 +910,7 @@ const CheckboxItem = React.forwardRef<HTMLElement, MenuCheckboxItemProps>((props
       label={textLabel(children, label)}
       {...ariaProps}
       {...dataProps}
-      className={cn(rowClasses, className as string)}
+      className={mergeClassName(rowClasses, className)}
       {...itemProps}
     >
       {body}
@@ -967,7 +972,7 @@ const RadioItem = React.forwardRef<HTMLElement, MenuRadioItemProps>((props, ref)
       label={textLabel(children, label)}
       {...ariaProps}
       {...dataProps}
-      className={cn(rowClasses, className as string)}
+      className={mergeClassName(rowClasses, className)}
       {...itemProps}
     >
       {body}

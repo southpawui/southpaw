@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Fieldset } from "./Fieldset";
+import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
 import { Field } from "../Field/Field";
 import { Input } from "../Input/Input";
 
@@ -149,5 +150,20 @@ describe("Fieldset", () => {
       </Fieldset.Root>,
     );
     expect(screen.getByTestId("fs").className).toContain("test-class");
+  });
+});
+
+describe("Fieldset function className (GEO-958)", () => {
+  it("Root: called with its state, result applied next to Southpaw's classes", () => {
+    const fn = functionClassName<{ disabled: boolean }>();
+    render(
+      <Fieldset.Root disabled className={fn} data-testid="fs">
+        <Fieldset.Legend>Address</Fieldset.Legend>
+      </Fieldset.Root>,
+    );
+    expectFunctionClassName(screen.getByTestId("fs"), fn, {
+      base: "rounded-lg",
+      state: { disabled: true },
+    });
   });
 });

@@ -4,6 +4,7 @@ import { render, screen, waitFor, within, fireEvent } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { Combobox, type ComboboxRootProps } from "./Combobox";
 import { Field } from "../Field/Field";
+import { expectFunctionClassName, functionClassName } from "../../test-utils/function-class-name";
 
 const fruits = ["Apple", "Apricot", "Banana", "Cherry", "Mango"];
 
@@ -634,5 +635,104 @@ describe("Combobox", () => {
         "Server down",
       ),
     );
+  });
+});
+
+describe("Combobox function className (GEO-958)", () => {
+  it("Input controlProps: the control keeps a state-function className", () => {
+    const fn = functionClassName();
+    render(<Harness input={{ controlProps: { className: fn } }} />);
+    const control = input().closest("[data-slot=combobox-control]")!;
+    expectFunctionClassName(control, fn, { base: "relative" });
+  });
+
+  it("Content positionerProps, scrollAreaProps and its viewportProps keep theirs", async () => {
+    const positioner = functionClassName<{ open: boolean }>();
+    const scrollArea = functionClassName();
+    const viewport = functionClassName();
+    render(
+      <Harness
+        content={{
+          positionerProps: { className: positioner },
+          scrollAreaProps: { className: scrollArea, viewportProps: { className: viewport } },
+        }}
+      />,
+    );
+    await typeInto("");
+    await waitFor(() => expect(options().length).toBeGreaterThan(0));
+    expectFunctionClassName(
+      document.querySelector("[data-slot=combobox-positioner]")!,
+      positioner,
+      {
+        base: "z-50",
+        state: { open: true },
+      },
+    );
+    expectFunctionClassName(
+      document.querySelector("[data-slot=combobox-scroll-area]")!,
+      scrollArea,
+      {
+        base: "flex-col",
+      },
+    );
+    const popup = screen.getByTestId("popup");
+    expectFunctionClassName(popup.querySelector("[data-slot=scroll-area-viewport]")!, viewport, {
+      base: "max-h-[inherit]",
+    });
+  });
+
+  it("full screen: controlProps reach the field button, with the inline control's state shape", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const fn = functionClassName<{ open: boolean; disabled: boolean; readOnly: boolean }>();
+      render(
+        <Harness
+          fullScreenOnMobile
+          input={{ controlProps: { className: fn, "data-testid": "control" } as never }}
+        />,
+      );
+      const button = await waitFor(() => {
+        const el = screen.getByTestId("control");
+        expect(el).toHaveAttribute("data-full-screen");
+        return el;
+      });
+      expectFunctionClassName(button, fn, {
+        base: "cursor-default",
+        state: { open: false, disabled: false, readOnly: false },
+      });
+      // Every InputGroup state field is there, as the inline control's function would get
+      const state = fn.mock.calls.at(-1)![0] as Record<string, unknown>;
+      for (const key of ["popupSide", "listEmpty", "placeholder"])
+        expect(state).toHaveProperty(key);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("full screen: the Input's className moves to the sheet's input and keeps working", async () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      const fn = functionClassName();
+      const user = userEvent.setup();
+      render(<Harness fullScreenOnMobile input={{ className: fn }} />);
+      await user.click(await screen.findByRole("combobox", { name: "Fruit" }));
+      const dialog = await screen.findByRole("dialog");
+      const sheetInput = dialog.querySelector("[data-slot=combobox-input]")!;
+      expectFunctionClassName(sheetInput, fn, { base: "min-w-12" });
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });

@@ -1,5 +1,9 @@
 # Autocomplete — Change Log
 
+## 2026-11-29 — A state-function className is kept (GEO-958)
+
+Shares Combobox's code (combobox-shared.tsx); see Combobox/LOG.md for the same fixes: Input `controlProps`, `positionerProps`, `scrollAreaProps` and its `viewportProps`, and the full-screen input's className.
+
 Autocomplete is built together with Combobox (GEO-934) and shares its styling module. The full history and decisions are in [Combobox/LOG.md](../Combobox/LOG.md). Entries here cover only what is specific to Autocomplete.
 
 ## 2026-11-23 — Server Components support (GEO-972)

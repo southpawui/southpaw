@@ -7,6 +7,7 @@ import { cn } from "../../lib/cn";
 import { Kbd } from "../Kbd/Kbd";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
+import { keepRenderClassName } from "../../lib/keep-render-class-name";
 
 /* ============================================================
  * Defaults
@@ -255,6 +256,7 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
       "aria-keyshortcuts": ariaKeyShortcutsProp,
       delay: delayProp,
       closeDelay: closeDelayProp,
+      render,
       ...props
     },
     ref,
@@ -372,6 +374,9 @@ const Trigger = React.forwardRef<HTMLButtonElement, TriggerProps>(
         {...ariaProps}
         {...touchHandlers}
         {...props}
+        // `render={<Button className={(state) => …} />}`: keep the function for the Button to
+        // call, instead of Base UI stringifying it into the class attribute (GEO-958)
+        render={keepRenderClassName(render)}
       />
     );
   },
