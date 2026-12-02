@@ -478,3 +478,14 @@ describe("ToggleGroup size cascade", () => {
     expect(cls("Group sm")).toContain("h-[var(--sp-control-height-sm)]");
   });
 });
+
+/* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. */
+describe("ToggleGroup required input on touch (GEO-992)", () => {
+  it("the hidden required input is 16px with a coarse pointer (validation focuses it briefly)", () => {
+    const { container } = render(<Align required />);
+    expect(container.querySelector("[data-slot=toggle-group-required]")).toHaveClass(
+      "sr-only",
+      "pointer-coarse:text-base",
+    );
+  });
+});

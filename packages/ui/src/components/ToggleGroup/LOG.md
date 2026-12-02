@@ -1,5 +1,10 @@
 # ToggleGroup — Change Log
 
+## 2026-12-02 — The hidden required input is 16px on touch (GEO-992)
+
+- With `required`, form validation focuses a visually hidden text input for a moment before focus moves to the group. iPhone Safari zooms the page into a focused field under 16px, so that input gets `pointer-coarse:text-base` (George: "toggle yes"). Research: `packages/ui/RESEARCH-ios-focus-zoom.md`.
+- **Test:** the input carries the class. Fails without the change.
+
 ## 2026-12-02 — Toggles take a container's size (GEO-989)
 
 - **No code change.** ToggleGroup already passes its own `size` to its Toggles through ButtonGroupContext. When the group has no size, a Toggle now falls through to the nearest sized Form.Root, Field.Root or SizeProvider (Toggle's change).

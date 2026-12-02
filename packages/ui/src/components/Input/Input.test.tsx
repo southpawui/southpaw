@@ -357,3 +357,32 @@ describe("Input.Phone / Input.Card keep their width with a consumer className (G
     expect(box).not.toHaveClass("sm:max-w-64");
   });
 });
+
+/* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. Measured in
+   Playwright with a coarse pointer; here, the class that does it is on the element. */
+describe("Input text size on touch (GEO-992)", () => {
+  const group = (name: string) =>
+    screen.getByRole("textbox", { name }).closest("[data-slot=input-group]")!;
+
+  it("sm and md: 14px, 16px with a coarse pointer", () => {
+    render(
+      <>
+        <Input aria-label="Small" size="sm" />
+        <Input aria-label="Medium" />
+        <Input.Password aria-label="Password" />
+      </>,
+    );
+    for (const name of ["Small", "Medium"]) {
+      expect(group(name)).toHaveClass("text-sm", "pointer-coarse:text-base");
+    }
+    expect(screen.getByLabelText("Password").closest("[data-slot=input-group]")).toHaveClass(
+      "pointer-coarse:text-base",
+    );
+  });
+
+  it("lg is already 16px", () => {
+    render(<Input aria-label="Large" size="lg" />);
+    expect(group("Large")).toHaveClass("text-base");
+    expect(group("Large")).not.toHaveClass("pointer-coarse:text-base");
+  });
+});

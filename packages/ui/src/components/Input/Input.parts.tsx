@@ -218,7 +218,8 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
             "bg-surface-base w-full rounded-[var(--sp-nested-radius,var(--radius-DEFAULT))]",
             "border-border-control border-2",
             "h-[var(--sp-input-height)]",
-            size === "lg" ? "text-base" : "text-sm",
+            // Touch (coarse pointer): 16px, so iOS doesn't zoom the page on focus (GEO-992)
+            size === "lg" ? "text-base" : "pointer-coarse:text-base text-sm",
             "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
             "hover:border-fg-muted",
             "has-[:focus-visible]:sp-focus-ring",

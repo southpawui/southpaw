@@ -825,3 +825,23 @@ describe("Combobox clear button (GEO-990: one rule with Select)", () => {
     expect(clear().querySelector("svg")!.getAttribute("class")).toContain("size-4");
   });
 });
+
+/* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. Measured in
+   Playwright with a coarse pointer; here, the class that does it is on the element. */
+describe("Combobox text size on touch (GEO-992)", () => {
+  const control = () => input().closest("[data-slot=combobox-control]")!;
+
+  it("sm and md: 14px, 16px with a coarse pointer (the input inherits it)", () => {
+    for (const size of ["sm", "md"] as const) {
+      const { unmount } = render(<Harness size={size} />);
+      expect(control()).toHaveClass("text-sm", "pointer-coarse:text-base");
+      unmount();
+    }
+  });
+
+  it("lg is already 16px", () => {
+    render(<Harness size="lg" />);
+    expect(control()).toHaveClass("text-base");
+    expect(control()).not.toHaveClass("pointer-coarse:text-base");
+  });
+});

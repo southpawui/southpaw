@@ -1,5 +1,12 @@
 # Combobox — Change Log
 
+## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
+
+iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.
+
+- **Changed:** sizes `sm` and `md`, on the control (the input inherits it, inline and in chips). The full-screen sheet's input measures 16px on touch.
+- **Test:** sm and md carry the class, and lg doesn't need it. Fails without the change.
+
 ## 2026-12-02 — The chevron follows the size (GEO-990)
 
 - **Change:** the trigger chevron and the full-screen field button's chevron are now 14px, and 16px at lg, matching Select (George, GEO-990 2a; Mantine, Chakra and Spectrum scale it).

@@ -373,7 +373,8 @@ export function controlClasses(ctx: Pick<ComboboxContextValue, "size" | "valid" 
     "min-h-[var(--sp-cb-height)]",
     "bg-surface-base text-fg-default rounded-[var(--sp-nested-radius,var(--radius-DEFAULT))]",
     "border-border-control border-2",
-    ctx.size === "lg" ? "text-base" : "text-sm",
+    // Touch (coarse pointer): 16px, so iOS doesn't zoom the page on focus (GEO-992)
+    ctx.size === "lg" ? "text-base" : "text-sm pointer-coarse:text-base",
     "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
     "hover:border-fg-muted",
     "has-[input:focus-visible]:sp-focus-ring",

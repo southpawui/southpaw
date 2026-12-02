@@ -482,3 +482,24 @@ describe("Select dev warning for a raw preset value", () => {
     expect(warn.mock.calls.some(([m]) => String(m).includes("[Southpaw] Select"))).toBe(false);
   });
 });
+
+/* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. Measured in
+   Playwright with a coarse pointer; here, the class that does it is on the element. */
+describe("Select text size on touch (GEO-992)", () => {
+  const trigger = () => document.querySelector<HTMLElement>("[data-slot='select-trigger']")!;
+
+  it.each(["sm", "md"] as const)(
+    "size=%s: the trigger is 14px, 16px with a coarse pointer (the Value inherits it)",
+    (size) => {
+      renderSelect({ size });
+      expect(trigger()).toHaveClass("text-sm", "pointer-coarse:text-base");
+      expect(document.querySelector("[data-slot='select-value']")).not.toHaveClass("text-sm");
+    },
+  );
+
+  it("lg is already 16px", () => {
+    renderSelect({ size: "lg" });
+    expect(trigger()).toHaveClass("text-base");
+    expect(trigger()).not.toHaveClass("pointer-coarse:text-base");
+  });
+});

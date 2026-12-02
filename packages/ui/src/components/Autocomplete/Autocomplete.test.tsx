@@ -267,3 +267,15 @@ describe("Autocomplete size cascade", () => {
     expect(control()).toHaveAttribute("data-size", "sm");
   });
 });
+
+/* GEO-992: 16px with a touch (coarse) pointer, so iOS doesn't zoom on focus. Measured in
+   Playwright with a coarse pointer; here, the class that does it is on the element. */
+describe("Autocomplete text size on touch (GEO-992)", () => {
+  it("md: 14px, 16px with a coarse pointer (the input inherits it)", () => {
+    render(<Harness />);
+    const control = screen
+      .getByRole("combobox", { name: "Tag" })
+      .closest("[data-slot=autocomplete-control]")!;
+    expect(control).toHaveClass("text-sm", "pointer-coarse:text-base");
+  });
+});
