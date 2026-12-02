@@ -327,7 +327,9 @@ const Root = React.forwardRef<HTMLDivElement, ToggleGroupRootProps>(
             value={value.length ? value.join(",") : ""}
             onChange={() => {}}
             onFocus={focusFirstItem}
-            className="sr-only"
+            // Validation focuses it for a moment before focus moves to the group: 16px on touch,
+            // so iOS doesn't zoom the page (GEO-992)
+            className="pointer-coarse:text-base sr-only"
           />
         )}
       </BaseToggleGroup>
