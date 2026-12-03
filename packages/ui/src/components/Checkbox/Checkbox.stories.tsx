@@ -76,6 +76,19 @@ export const States: Story = {
       </div>
 
       <div>
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Warning</p>
+        <Field.Root warning>
+          <Field.Group direction="row">
+            <Checkbox.Root />
+            <Field.Content>
+              <Field.Label className="cursor-pointer">I agree to the privacy policy</Field.Label>
+              <Field.Warning>You can change this later in Settings.</Field.Warning>
+            </Field.Content>
+          </Field.Group>
+        </Field.Root>
+      </div>
+
+      <div>
         <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Error</p>
         <Field.Root invalid>
           <Field.Group direction="row">
@@ -169,6 +182,15 @@ export const WithField: Story = {
         </Field.Group>
       </Field.Root>
 
+      <Field.Root warning>
+        <Field.Group direction="row">
+          <Checkbox.Root />
+          <Field.Content>
+            <Field.Label className="cursor-pointer">I consent to data processing</Field.Label>
+            <Field.Warning>You can change this later in Settings.</Field.Warning>
+          </Field.Content>
+        </Field.Group>
+      </Field.Root>
       <Field.Root invalid>
         <Field.Group direction="row">
           <Checkbox.Root />
@@ -224,6 +246,15 @@ export const Themes: Story = {
             <CheckboxField label="Checked" defaultChecked />
             <CheckboxField label="Indeterminate" indeterminate />
             <CheckboxField label="Valid" defaultChecked valid />
+            <Field.Root warning>
+              <Field.Group direction="row">
+                <Checkbox.Root />
+                <Field.Content>
+                  <Field.Label className="cursor-pointer">Error</Field.Label>
+                  <Field.Warning>You can change this later in Settings.</Field.Warning>
+                </Field.Content>
+              </Field.Group>
+            </Field.Root>
             <Field.Root invalid>
               <Field.Group direction="row">
                 <Checkbox.Root />

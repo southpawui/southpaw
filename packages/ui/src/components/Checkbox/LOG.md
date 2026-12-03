@@ -1,5 +1,20 @@
 # Checkbox — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **`warning`** (its own prop, else the Field.Root's) gives an amber border and sets `data-warning`.
+  - It outranks `valid`: no success border or check.
+  - Invalid outranks it on the border.
+  - A disabled or read-only control shows none.
+- The message is Field.Warning.
+- **Checked or not, the warning is the border only.** The fill stays accent: an amber fill would put the white check on light amber (`#fcd34d`) in dark mode.
+- **A group's disabled** (`data-[disabled]`) clears it.
+- **Stories:** States and Themes gain a warning entry.
+- **Tests:** in `lib/field-warning.test.tsx`.
+- **Sign-off:** 3 tests in `Checkbox.test.tsx` ("Checkbox warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 After a form reset, an uncontrolled Checkbox kept its ticked state while FormData no longer submitted it. A controlled one that the app (or the user) changed after mount kept showing the new value, but dropped out of FormData.
