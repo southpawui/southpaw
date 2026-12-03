@@ -15,6 +15,7 @@ import { mergeRefs } from "../../lib/merge-refs";
 import { useFormResetKey } from "../../lib/use-form-reset";
 import { Spinner } from "../Spinner/Spinner";
 import { useControlSize } from "../../lib/control-size";
+import { useFieldWarning } from "../../lib/field-warning";
 
 /* ============================================================
  * Types + context
@@ -76,7 +77,11 @@ export interface NumberFieldRootProps extends React.ComponentProps<typeof BaseNu
   controls?: NumberFieldControls;
   /** Valid/success state — green border. No icon (it would crowd the steppers). */
   valid?: boolean;
-  /** Warning state — amber border. Overrides `valid`; `invalid` from Field overrides both. */
+  /**
+   * Amber border for a warning that doesn't block. Defaults to the Field.Root's `warning`
+   * (GEO-955); this prop wins. It outranks `valid`, Field `invalid` outranks it, and a disabled or
+   * read-only control shows none. The message is Field.Warning.
+   */
   warning?: boolean;
   /** Show a spinner after the value and mark the input `aria-busy`. */
   loading?: boolean;
@@ -91,7 +96,7 @@ const Root = React.forwardRef<HTMLDivElement, NumberFieldRootProps>(
       size: sizeProp,
       controls = "end",
       valid = false,
-      warning = false,
+      warning: warningProp,
       loading = false,
       selectOnFocus = false,
       ...props
@@ -100,6 +105,11 @@ const Root = React.forwardRef<HTMLDivElement, NumberFieldRootProps>(
   ) => {
     // The prop, else the nearest sized Form, Field or ButtonGroup, else md (GEO-989)
     const size = useControlSize(sizeProp);
+    // Its own prop, else the Field's; none while disabled or read-only (GEO-955)
+    const warning = useFieldWarning(warningProp, {
+      disabled: Boolean(props.disabled),
+      readOnly: Boolean(props.readOnly),
+    });
     const ctx = React.useMemo(
       () => ({ size, controls, valid, warning, loading, selectOnFocus }),
       [size, controls, valid, warning, loading, selectOnFocus],
