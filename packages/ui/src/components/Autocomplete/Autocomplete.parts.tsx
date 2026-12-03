@@ -37,6 +37,7 @@ import {
   type ComboboxVirtualListProps,
 } from "../Combobox/combobox-shared";
 import { ControlSizeContext, type ControlSize } from "../../lib/control-size";
+import { FieldWarningContext } from "../../lib/field-warning";
 
 export type AutocompleteContentProps = ComboboxContentProps;
 export type AutocompleteInputProps = ComboboxInputProps;
@@ -100,7 +101,7 @@ function Root<Item = any>(props: AutocompleteRootProps<Item>) {
     size: sizeProp,
     highlight = "subtle",
     valid = false,
-    warning = false,
+    warning: warningProp,
     loading = false,
     error,
     onRetry,
@@ -137,6 +138,14 @@ function Root<Item = any>(props: AutocompleteRootProps<Item>) {
   const inheritedSize = React.useContext(ControlSizeContext);
   const [reportedSize, reportSize] = React.useState<ControlSize | undefined>(undefined);
   const size = sizeProp ?? reportedSize ?? inheritedSize ?? "md";
+  // Warning (GEO-955): its own prop, else the Field's. The Field usually sits inside the Root,
+  // so the Input reports the warning it sees (as for size). None while disabled or read-only.
+  const warningAbove = React.useContext(FieldWarningContext);
+  const [reportedWarning, reportWarning] = React.useState<boolean | undefined>(undefined);
+  const warning =
+    !(rest as { disabled?: boolean }).disabled &&
+    !(rest as { readOnly?: boolean }).readOnly &&
+    (warningProp ?? reportedWarning ?? warningAbove);
 
   const labels = React.useMemo(() => ({ ...defaultLabels, ...labelsProp }), [labelsProp]);
   const [value, setValueState] = useControllableState<string>(
@@ -208,6 +217,7 @@ function Root<Item = any>(props: AutocompleteRootProps<Item>) {
     kind: "autocomplete",
     size,
     reportSize,
+    reportWarning,
     highlight,
     valid,
     warning,

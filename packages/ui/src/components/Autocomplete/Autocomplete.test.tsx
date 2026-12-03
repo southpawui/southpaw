@@ -279,3 +279,45 @@ describe("Autocomplete text size on touch (GEO-992)", () => {
     expect(control).toHaveClass("text-sm", "pointer-coarse:text-base");
   });
 });
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("Autocomplete warning (GEO-955)", () => {
+  const control = () => document.querySelector("[data-slot='autocomplete-control']")!;
+
+  it("a Field inside the Root warns it (the Input reports it), without aria-invalid", () => {
+    render(
+      <Autocomplete.Root items={["a"]}>
+        <Field.Root warning>
+          <Field.Label>X</Field.Label>
+          <Autocomplete.Input />
+        </Field.Root>
+      </Autocomplete.Root>,
+    );
+    expect(control()).toHaveAttribute("data-warning");
+    expect(screen.getByRole("combobox", { name: "X" })).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("its own warning={false} wins, and read-only shows none", () => {
+    const { unmount } = render(
+      <Autocomplete.Root items={["a"]} warning={false}>
+        <Field.Root warning>
+          <Field.Label>X</Field.Label>
+          <Autocomplete.Input />
+        </Field.Root>
+      </Autocomplete.Root>,
+    );
+    expect(control()).not.toHaveAttribute("data-warning");
+    unmount();
+    render(
+      <Autocomplete.Root items={["a"]} readOnly>
+        <Field.Root warning>
+          <Field.Label>X</Field.Label>
+          <Autocomplete.Input />
+        </Field.Root>
+      </Autocomplete.Root>,
+    );
+    expect(control()).not.toHaveAttribute("data-warning");
+  });
+});
