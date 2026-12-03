@@ -1,5 +1,19 @@
 # Textarea — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **`warning`** (its own prop, else the Field.Root's) gives an amber border and sets `data-warning`.
+  - It outranks `valid`: no success border or check.
+  - Invalid outranks it on the border.
+  - A disabled or read-only control shows none.
+- The message is Field.Warning.
+- **Classes:** `!border-warning`, because valid and invalid are `!important` here too. Invalid's `has-[]` variant still outranks it.
+- **Stories:** States and Themes gain a warning row at every size.
+- **Tests:** in `lib/field-warning.test.tsx`.
+- **Sign-off:** 3 tests in `Textarea.test.tsx` ("Textarea warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-12-02 — Sign-off (GEO-991)
 
 George signed off ("sign off 991").

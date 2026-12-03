@@ -6,6 +6,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { useControlSize, type ControlSize } from "../../lib/control-size";
+import { useFieldWarning } from "../../lib/field-warning";
 
 const heightVar: Record<ControlSize, string> = {
   sm: "[--sp-textarea-height:var(--sp-control-height-sm)]",
@@ -25,6 +26,12 @@ export interface TextareaProps extends React.ComponentPropsWithRef<"textarea"> {
   /** Show valid/success state — green border + checkmark */
   valid?: boolean;
   /**
+   * Amber border for a warning that doesn't block (GEO-955). Defaults to the Field.Root's
+   * `warning`; this prop wins. It outranks `valid`, `invalid` outranks it, and a disabled or
+   * read-only control shows none. The message is Field.Warning.
+   */
+  warning?: boolean;
+  /**
    * Text size and padding, matching Input of the same size (GEO-991). Height still comes from
    * `rows` / `autosize`; one row is as tall as an Input. Defaults to the size of the nearest
    * Form.Root, Field.Root, ButtonGroup or SizeProvider that sets one, then "md".
@@ -33,12 +40,31 @@ export interface TextareaProps extends React.ComponentPropsWithRef<"textarea"> {
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, autosize, resize = "vertical", valid, rows, size: sizeProp, ...props }, ref) => {
+  (
+    {
+      className,
+      autosize,
+      resize = "vertical",
+      valid: validProp,
+      warning: warningProp,
+      rows,
+      size: sizeProp,
+      ...props
+    },
+    ref,
+  ) => {
     const size = useControlSize(sizeProp);
+    const warning = useFieldWarning(warningProp, {
+      disabled: Boolean(props.disabled),
+      readOnly: Boolean(props.readOnly),
+    });
+    // Warning outranks valid (as NumberField)
+    const valid = validProp && !warning;
     return (
       <div
         data-slot="textarea-group"
         data-size={size}
+        data-warning={warning ? "" : undefined}
         className={mergeClassName(
           cn(
             "relative flex",
@@ -58,6 +84,8 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
             "has-[:focus-visible]:sp-focus-ring",
             "has-[[data-invalid]]:!border-danger",
             valid && "!border-success",
+            // Warning (GEO-955): invalid's has-[] !border-danger outranks it
+            warning && "!border-warning has-[:disabled]:!border-border-control",
             "has-[:disabled]:bg-surface-sunken has-[:disabled]:opacity-[var(--sp-state-disabled-opacity)]",
             "has-[textarea:read-only]:bg-surface-sunken has-[textarea:read-only]:border-border-default",
           ),
