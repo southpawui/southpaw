@@ -136,6 +136,102 @@ export const Disabled: Story = {
 };
 
 /* ============================================================
+ * COUNTS (GEO-976)
+ * ============================================================ */
+
+/** Active, default, over 99, zero (hidden) and disabled tabs with counts. */
+function CountTabs({ loading = false, label }: { loading?: boolean; label: string }) {
+  return (
+    <Tabs.Root defaultValue="inbox" className="sm:max-w-xl">
+      <Tabs.List aria-label={label} loadingCounts={loading}>
+        <Tabs.Tab value="inbox" count={12}>
+          Inbox
+        </Tabs.Tab>
+        <Tabs.Tab value="sent" count={3}>
+          Sent
+        </Tabs.Tab>
+        <Tabs.Tab value="archive" count={1240}>
+          Archive
+        </Tabs.Tab>
+        <Tabs.Tab value="drafts" count={0}>
+          Drafts
+        </Tabs.Tab>
+        <Tabs.Tab value="spam" count={4} disabled>
+          Spam
+        </Tabs.Tab>
+        <Tabs.Indicator />
+      </Tabs.List>
+    </Tabs.Root>
+  );
+}
+
+export const Counts: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`count` adds Indicator\'s inline count after the label. Screen readers hear it as part of the tab\'s name, "Inbox (12)", never the visible "99+". `countProps` passes anything else Indicator takes: a `label` read instead of the number, `max`, `format="compact"`, `showZero` or `tone`. A 0 is hidden unless `showZero`.',
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <CountTabs label="Mail" />
+      <Tabs.Root defaultValue="issues" className="sm:max-w-xl">
+        <Tabs.List aria-label="Repository">
+          <Tabs.Tab value="issues" count={12} countProps={{ label: (n) => `${n} open` }}>
+            Issues
+          </Tabs.Tab>
+          <Tabs.Tab value="stars" count={12840} countProps={{ format: "compact" }}>
+            Stars
+          </Tabs.Tab>
+          <Tabs.Tab value="forks" count={0} countProps={{ showZero: true }}>
+            Forks
+          </Tabs.Tab>
+          <Tabs.Indicator />
+        </Tabs.List>
+      </Tabs.Root>
+    </div>
+  ),
+};
+
+/* ============================================================
+ * STATES — default, active, hover (interactive), disabled; with counts and loading
+ * ============================================================ */
+
+export const States: Story = {
+  render: () => (
+    <div className="flex flex-col gap-8">
+      <section aria-label="Plain">
+        <p className="text-fg-muted mb-3 text-xs font-semibold uppercase tracking-wide">Plain</p>
+        <Tabs.Root defaultValue="active" className="sm:max-w-xl">
+          <Tabs.List aria-label="Plain">
+            <Tabs.Tab value="active">Active</Tabs.Tab>
+            <Tabs.Tab value="default">Default</Tabs.Tab>
+            <Tabs.Tab value="disabled" disabled>
+              Disabled
+            </Tabs.Tab>
+            <Tabs.Indicator />
+          </Tabs.List>
+        </Tabs.Root>
+      </section>
+      <section aria-label="With counts">
+        <p className="text-fg-muted mb-3 text-xs font-semibold uppercase tracking-wide">
+          With counts
+        </p>
+        <CountTabs label="With counts" />
+      </section>
+      <section aria-label="Loading counts">
+        <p className="text-fg-muted mb-3 text-xs font-semibold uppercase tracking-wide">
+          Loading counts
+        </p>
+        <CountTabs label="Loading counts" loading />
+      </section>
+    </div>
+  ),
+};
+
+/* ============================================================
  * THEMES
  * ============================================================ */
 
@@ -171,6 +267,10 @@ export const Themes: Story = {
               <p className="text-fg-muted text-sm">Security settings panel.</p>
             </Tabs.Panel>
           </Tabs.Root>
+          <div className="mt-6 flex flex-col gap-6">
+            <CountTabs label={`${theme} counts`} />
+            <CountTabs label={`${theme} loading counts`} loading />
+          </div>
         </div>
       ))}
     </div>
