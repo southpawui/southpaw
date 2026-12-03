@@ -6,6 +6,7 @@ import { MinusIcon } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { useControlSize } from "../../lib/control-size";
+import { useFieldWarning } from "../../lib/field-warning";
 
 /* ============================================================
  * Helpers
@@ -87,7 +88,11 @@ export interface OTPFieldRootProps extends Omit<BaseRootProps, "length"> {
   attached?: boolean;
   /** Valid/success state — green border on every slot. */
   valid?: boolean;
-  /** Warning state — amber border. Overrides `valid`; `invalid` from Field overrides both. */
+  /**
+   * Amber border for a warning that doesn't block. Defaults to the Field.Root's `warning`
+   * (GEO-955); this prop wins. It outranks `valid`, Field `invalid` outranks it, and a disabled or
+   * read-only control shows none. The message is Field.Warning.
+   */
   warning?: boolean;
   /** A single character shown in each empty slot, e.g. "○". Default: none. */
   placeholder?: string;
@@ -110,7 +115,7 @@ const Root = React.forwardRef<HTMLDivElement, OTPFieldRootProps>(
       size: sizeProp,
       attached = false,
       valid = false,
-      warning = false,
+      warning: warningProp,
       placeholder,
       blurOnComplete = false,
       onValueComplete,
@@ -120,6 +125,11 @@ const Root = React.forwardRef<HTMLDivElement, OTPFieldRootProps>(
   ) => {
     // The prop, else the nearest sized Form, Field or ButtonGroup, else md (GEO-989)
     const size = useControlSize(sizeProp);
+    // Its own prop, else the Field's; none while disabled or read-only (GEO-955)
+    const warning = useFieldWarning(warningProp, {
+      disabled: Boolean(props.disabled),
+      readOnly: Boolean(props.readOnly),
+    });
     const groupSum = groups?.reduce((a, b) => a + b, 0);
     const length = lengthProp ?? groupSum ?? 6;
     // `length` is authoritative: Base UI needs it to match the rendered slots, so groups that

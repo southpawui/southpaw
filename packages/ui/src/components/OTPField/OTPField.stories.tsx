@@ -24,12 +24,19 @@ interface DemoProps extends OTPFieldRootProps {
 }
 
 /** A labelled OTPField inside a Field — the recommended composition. */
-function Demo({ label, description, error, invalid, ...root }: DemoProps) {
+function Demo({ label, description, error, invalid, warning, ...root }: DemoProps) {
   return (
-    <Field.Root invalid={invalid}>
+    // The warning is on the Field (GEO-955): the control takes it and Field.Warning shows
+    <Field.Root invalid={invalid} warning={warning}>
       <Field.Label>{label}</Field.Label>
       <OTPField.Root {...root} />
-      {description && <Field.Description>{description}</Field.Description>}
+      {/* A warning's message is Field.Warning (GEO-955), read with the control */}
+      {description &&
+        (warning ? (
+          <Field.Warning>{description}</Field.Warning>
+        ) : (
+          <Field.Description>{description}</Field.Description>
+        ))}
       {error && <Field.Error>{error}</Field.Error>}
     </Field.Root>
   );

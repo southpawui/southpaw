@@ -1,5 +1,16 @@
 # OTPField — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **`warning` now defaults to the Field.Root's** (`useFieldWarning`); its own prop still wins.
+- **None while disabled or read-only.** Before, a read-only or disabled control kept the amber.
+- **Stories:** the warning state uses `Field.Root warning` and Field.Warning, so the message is announced with the control. It used to be a plain description.
+- **Known, not changed here:** OTPField puts the Field's `aria-describedby` on its group and hidden input, not on each slot. That's the same for errors and descriptions, and was raised during GEO-957. The slots do get the amber border.
+- **Tests:** in `lib/field-warning.test.tsx`.
+- **Sign-off:** 2 tests in `OTPField.test.tsx` ("OTPField warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
 
 iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.
