@@ -1,5 +1,25 @@
 # Input — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **`warning`** (its own prop, else the Field.Root's) gives an amber border and sets `data-warning`.
+  - It outranks `valid`: no success border or check.
+  - Invalid outranks it on the border.
+  - A disabled or read-only control shows none.
+- The message is Field.Warning.
+- **Hover** keeps the amber (`hover:border-warning`). A control disabled by a `<fieldset>` drops it (`has-[:disabled]:border-border-control`).
+- **Applies to** Input.Phone, Input.Card and Input.Password, through the shared core.
+- **Stories:** States and Themes gain a warning row (every variant × size), each with a Field.Warning.
+- **Tests:** in `lib/field-warning.test.tsx`:
+  - from the Field, including Input.Password;
+  - the prop winning both ways;
+  - disabled and read-only;
+  - outranking valid;
+  - invalid outranking it, with no `aria-invalid` for warning alone.
+- **Sign-off:** 3 tests in `Input.test.tsx` ("Input warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
 
 iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.

@@ -44,7 +44,7 @@ function InputSet({
 
 /* ---- Every variant × every state × every size (States, Themes) ---- */
 const SIZES = ["sm", "md", "lg"] as const;
-const STATES = ["default", "valid", "error", "disabled"] as const;
+const STATES = ["default", "valid", "warning", "error", "disabled"] as const;
 type State = (typeof STATES)[number];
 
 const VARIANTS: {
@@ -118,11 +118,20 @@ function StateBySize({ state, prefix = "" }: { state: State; prefix?: string }) 
           <li key={size} className="flex min-w-0 flex-col gap-3">
             <p className="text-fg-muted text-xs">size=&quot;{size}&quot;</p>
             {VARIANTS.map((v) => (
-              <Field.Root key={v.label} invalid={state === "error"} disabled={state === "disabled"}>
+              <Field.Root
+                key={v.label}
+                invalid={state === "error"}
+                warning={state === "warning"}
+                disabled={state === "disabled"}
+              >
                 <Field.Label>{v.label}</Field.Label>
                 {v.render({ size, state })}
                 {state === "error" && (
                   <Field.Error>Check your {v.label.toLowerCase()}.</Field.Error>
+                )}
+                {/* GEO-955: a warning that doesn't block, read with the control */}
+                {state === "warning" && (
+                  <Field.Warning>Double-check your {v.label.toLowerCase()}.</Field.Warning>
                 )}
               </Field.Root>
             ))}
