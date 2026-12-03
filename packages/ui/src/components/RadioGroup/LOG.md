@@ -1,5 +1,16 @@
 # RadioGroup — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **`warning` on RadioGroup.Item** (its own, else the Field.Root's) gives an amber border and sets `data-warning`.
+  - It outranks `valid`, and invalid outranks it.
+  - None while disabled or read-only, or when a disabled group clears it.
+- **Stories:** States and Themes gain a warning entry.
+- **Tests:** in `lib/field-warning.test.tsx`.
+- **Sign-off:** 2 tests in `RadioGroup.test.tsx` ("RadioGroup warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 The same bug and fix as Checkbox. The key is on RadioGroup.Root, so the items remount with it.

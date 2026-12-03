@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RadioGroup } from "./RadioGroup";
+import { Field } from "../Field/Field";
 
 describe("RadioGroup", () => {
   describe("Root", () => {
@@ -173,5 +174,48 @@ describe("RadioGroup form reset keeps focus (GEO-979)", () => {
       expect(screen.getByRole("radio", { name: "Solo" })).toHaveAttribute("aria-checked", "true"),
     );
     expect(screen.getByRole("radio", { name: "Duo" })).toHaveFocus();
+  });
+});
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("RadioGroup warning (GEO-955)", () => {
+  const warned = () =>
+    [...document.querySelectorAll("[data-slot='radio-item']")].map((e) =>
+      e.hasAttribute("data-warning"),
+    );
+
+  it("takes the Field.Root's warning, without aria-invalid; its own prop wins", () => {
+    render(
+      <>
+        <Field.Root warning>
+          <Field.Label>A</Field.Label>
+          <RadioGroup.Root>
+            <RadioGroup.Item value="a" />
+          </RadioGroup.Root>
+        </Field.Root>
+        <Field.Root warning>
+          <Field.Label>B</Field.Label>
+          <RadioGroup.Root>
+            <RadioGroup.Item value="a" warning={false} />
+          </RadioGroup.Root>
+        </Field.Root>
+      </>,
+    );
+    expect(warned()).toEqual([true, false]);
+    expect(document.querySelector("[aria-invalid='true']")).toBeNull();
+  });
+
+  it("shows none while disabled or read-only", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <RadioGroup.Root>
+          <RadioGroup.Item value="a" disabled />
+        </RadioGroup.Root>
+      </Field.Root>,
+    );
+    expect(warned()).toEqual([false]);
   });
 });
