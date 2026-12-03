@@ -1,5 +1,12 @@
 # Tabs — Change Log
 
+## 2026-12-03 — Disabled tab: not-allowed cursor, no hover (GEO-976 6a)
+
+- **Before:** a disabled tab used `pointer-events: none`. The computed cursor stayed `pointer`, and the pointer showed whatever was underneath (the bug GEO-978 fixed in Button).
+- **Now:** `data-[disabled]:cursor-not-allowed`, and hover only when enabled (`not-data-[disabled]:hover:text-fg-default`). Base UI still won't select a disabled tab.
+- **Chromium:** cursor `not-allowed`, and the colour doesn't change on hover.
+- **Test:** the classes, and no `pointer-events-none`.
+
 ## 2026-11-23 — Server Components support (GEO-972)
 
 - The implementation moved to `Tabs.parts.tsx` (`"use client"`, one named export per part). `Tabs.tsx` is now a server-safe entry that rebuilds the `Tabs` namespace and re-exports its types and helpers, so `<Tabs.…>` works from a Next.js Server Component (Base UI's pattern). Public API and import paths are unchanged.

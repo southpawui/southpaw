@@ -65,15 +65,17 @@ const Tab = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Base
           "text-fg-muted inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 px-4 py-2 text-sm font-medium",
           // Transition
           "transition-colors duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-          // Hover
-          "hover:text-fg-default",
+          // Hover (not while disabled: no hover on something that can't be pressed)
+          "not-data-[disabled]:hover:text-fg-default",
           // Focus
           "focus-visible:sp-focus-ring",
           // Selected: accent and a weight change. Base UI 1.9 marks the selected tab
           // with data-active (not data-selected).
           "data-[active]:text-accent data-[active]:font-semibold",
-          // Disabled
-          "data-[disabled]:pointer-events-none data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
+          // Disabled: a not-allowed cursor. It used to be pointer-events: none, which left
+          // the computed cursor at pointer and showed whatever was underneath (as Button,
+          // GEO-978). Base UI's disabled tab can't be selected; hover is removed above.
+          "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
         ),
         className,
       )}

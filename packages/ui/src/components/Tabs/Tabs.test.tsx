@@ -123,3 +123,23 @@ describe("Tabs", () => {
     expect(selected.className).not.toContain("data-[selected]");
   });
 });
+
+describe("Tabs.Tab disabled cursor (GEO-976 6a)", () => {
+  it("not-allowed and no hover, not pointer-events: none", () => {
+    render(
+      <Tabs.Root defaultValue="a">
+        <Tabs.List>
+          <Tabs.Tab value="a">A</Tabs.Tab>
+          <Tabs.Tab value="b" disabled>
+            B
+          </Tabs.Tab>
+        </Tabs.List>
+      </Tabs.Root>,
+    );
+    const tab = screen.getByRole("tab", { name: "B" });
+    expect(tab.className).toContain("data-[disabled]:cursor-not-allowed");
+    expect(tab.className).not.toContain("pointer-events-none");
+    expect(tab.className).toContain("not-data-[disabled]:hover:text-fg-default");
+    expect(tab.className).not.toMatch(/(^|\s)hover:text-fg-default/);
+  });
+});
