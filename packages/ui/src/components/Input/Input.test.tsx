@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Input } from "./Input";
+import { Field } from "../Field/Field";
 
 describe("Input", () => {
   it("renders a text input by default", () => {
@@ -384,5 +385,55 @@ describe("Input text size on touch (GEO-992)", () => {
     render(<Input aria-label="Large" size="lg" />);
     expect(group("Large")).toHaveClass("text-base");
     expect(group("Large")).not.toHaveClass("pointer-coarse:text-base");
+  });
+});
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("Input warning (GEO-955)", () => {
+  const warned = () =>
+    [...document.querySelectorAll("[data-slot='input-group']")].map((e) =>
+      e.hasAttribute("data-warning"),
+    );
+
+  it("takes the Field.Root's warning, without aria-invalid; its own prop wins", () => {
+    render(
+      <>
+        <Field.Root warning>
+          <Field.Label>A</Field.Label>
+          <Input />
+        </Field.Root>
+        <Field.Root warning>
+          <Field.Label>B</Field.Label>
+          <Input warning={false} />
+        </Field.Root>
+      </>,
+    );
+    expect(warned()).toEqual([true, false]);
+    expect(document.querySelector("[aria-invalid='true']")).toBeNull();
+  });
+
+  it("shows none while disabled or read-only", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <Input readOnly />
+      </Field.Root>,
+    );
+    expect(warned()).toEqual([false]);
+  });
+
+  it("outranks valid: amber border, no success border or check", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <Input valid />
+      </Field.Root>,
+    );
+    const g = document.querySelector<HTMLElement>("[data-slot='input-group']")!;
+    expect(g.className).toContain("border-warning");
+    expect(g.className).not.toContain("border-success");
+    expect(g.querySelector("[data-slot='input-append']")).toBeNull();
   });
 });

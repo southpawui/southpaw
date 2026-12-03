@@ -8,6 +8,7 @@ import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { Button } from "../Button/Button";
 import { menuItemClasses } from "../Menu/Menu";
+import { useFieldWarning } from "../../lib/field-warning";
 import { ControlSizeContext, useReportControlSize, type ControlSize } from "../../lib/control-size";
 
 /* ============================================================
@@ -114,12 +115,22 @@ const triggerHeight: Record<SelectSize, string> = {
 interface SelectTriggerProps extends React.ComponentProps<typeof BaseSelect.Trigger> {
   /** Show valid/success state — green border */
   valid?: boolean;
+  /**
+   * Amber border for a warning that doesn't block (GEO-955). Defaults to the Field.Root's
+   * `warning`; this prop wins. It outranks `valid`, `invalid` outranks it, and a disabled or
+   * read-only Select shows none. The message is Field.Warning.
+   */
+  warning?: boolean;
   /** Show a clear button when a value is selected. Pass the onClear callback. */
   onClear?: () => void;
 }
 
 const Trigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
-  ({ className, valid, onClear, children, ...props }, ref) => {
+  ({ className, valid: validProp, warning: warningProp, onClear, children, ...props }, ref) => {
+    // Disabled and read-only live on Root: the trigger's disabled / data-[readonly] classes
+    // below clear the border instead
+    const warning = useFieldWarning(warningProp);
+    const valid = validProp && !warning;
     const sizeCtx = React.useContext(SelectSizeContext);
     useReportControlSize(sizeCtx?.reportSize);
     const size = sizeCtx?.size ?? "md";
@@ -128,6 +139,7 @@ const Trigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
         ref={ref}
         data-slot="select-trigger"
         data-size={size}
+        data-warning={warning ? "" : undefined}
         className={mergeClassName(
           cn(
             "bg-surface-base text-fg-default inline-flex h-[var(--sp-select-height)] w-full items-center justify-between gap-2 rounded-[var(--sp-nested-radius,var(--radius-DEFAULT))] px-3",
@@ -143,6 +155,9 @@ const Trigger = React.forwardRef<HTMLButtonElement, SelectTriggerProps>(
             "aria-expanded:border-accent",
             "data-[invalid]:!border-danger",
             valid && "!border-success",
+            // Warning (GEO-955): data-[invalid]:!border-danger outranks it; disabled and
+            // read-only (state variants) clear it
+            warning && "border-warning hover:border-warning disabled:border-border-control",
             "disabled:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-[var(--sp-state-disabled-opacity)]",
             "data-[readonly]:bg-surface-sunken data-[readonly]:border-border-default",
           ),

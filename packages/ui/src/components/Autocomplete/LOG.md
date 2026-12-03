@@ -1,5 +1,16 @@
 # Autocomplete — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **`warning` now defaults to the Field's.** As with size (GEO-989), the Field usually sits inside the Root, so the Input reports the warning it sees.
+  - The Root resolves: its own prop, then the reported warning, then the Field above.
+  - There's none while disabled or read-only.
+- **Stories:** the warning states use `Field.Root warning` and Field.Warning.
+- **Tests:** in `lib/field-warning.test.tsx`, for a Field inside the Root. It fails without the report.
+- **Sign-off:** 2 tests in `Autocomplete.test.tsx` ("Autocomplete warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
 
 iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.

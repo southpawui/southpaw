@@ -93,7 +93,15 @@ export const CharacterCount: Story = {
  * ============================================================ */
 
 const SIZES = ["sm", "md", "lg"] as const;
-const STATES = ["default", "with value", "valid", "error", "disabled", "read-only"] as const;
+const STATES = [
+  "default",
+  "with value",
+  "valid",
+  "warning",
+  "error",
+  "disabled",
+  "read-only",
+] as const;
 
 const VALUE = "I'm a design engineer who builds accessible component libraries.";
 
@@ -106,7 +114,11 @@ function StateMatrix({ prefix = "" }: { prefix?: string }) {
           <ul className="grid gap-4 lg:grid-cols-3">
             {SIZES.map((size) => (
               <li key={size} className="min-w-0">
-                <Field.Root invalid={state === "error"} disabled={state === "disabled"}>
+                <Field.Root
+                  invalid={state === "error"}
+                  warning={state === "warning"}
+                  disabled={state === "disabled"}
+                >
                   <Field.Label>
                     Bio ({prefix}
                     {state}, {size})
@@ -120,6 +132,9 @@ function StateMatrix({ prefix = "" }: { prefix?: string }) {
                     defaultValue={state === "default" ? undefined : state === "error" ? "x" : VALUE}
                   />
                   {state === "error" && <Field.Error>Write at least 10 characters.</Field.Error>}
+                  {state === "warning" && (
+                    <Field.Warning>Bios over 60 characters may be cut short.</Field.Warning>
+                  )}
                 </Field.Root>
               </li>
             ))}

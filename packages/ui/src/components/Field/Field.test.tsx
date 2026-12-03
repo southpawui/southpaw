@@ -325,3 +325,111 @@ describe("Field.Content", () => {
     expect(container.querySelector("[data-slot='field-content']")).toBeInTheDocument();
   });
 });
+
+/* ============================================================
+ * Field.Warning (GEO-955)
+ * ============================================================ */
+describe("Field.Warning", () => {
+  it("is hidden unless the Root has warning", () => {
+    render(
+      <Field.Root>
+        <Field.Label>Email</Field.Label>
+        <Input />
+        <Field.Warning>Looks like a personal address.</Field.Warning>
+      </Field.Root>,
+    );
+    expect(screen.queryByText("Looks like a personal address.")).not.toBeInTheDocument();
+  });
+
+  it("shows with warning: a description of the control, never aria-invalid", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>Email</Field.Label>
+        <Input />
+        <Field.Warning>Looks like a personal address.</Field.Warning>
+      </Field.Root>,
+    );
+    const input = screen.getByRole("textbox", { name: "Email" });
+    const warning = document.querySelector<HTMLElement>("[data-slot='field-warning']")!;
+    expect(warning).toBeInTheDocument();
+    expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(warning.id);
+    expect(input).not.toHaveAttribute("aria-invalid");
+    // Not a live region (decision 8a): read with the control
+    expect(warning).not.toHaveAttribute("role");
+    expect(warning).not.toHaveAttribute("aria-live");
+  });
+
+  it('has a visually hidden "Warning: " prefix, translatable, and an amber icon', () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>Email</Field.Label>
+        <Input />
+        <Field.Warning srPrefix="Rhybudd: ">Check it.</Field.Warning>
+      </Field.Root>,
+    );
+    const warning = document.querySelector<HTMLElement>("[data-slot='field-warning']")!;
+    expect(warning).toHaveTextContent("Rhybudd: Check it.");
+    expect(warning.querySelector(".sr-only")).toHaveTextContent("Rhybudd:");
+    const icon = warning.querySelector("[data-slot='field-warning-icon']")!;
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(icon.getAttribute("class")).toContain("text-warning");
+    // Neutral text (decision 2a)
+    expect(warning.className).toContain("text-fg-default");
+  });
+
+  it("hideIcon drops the icon", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>Email</Field.Label>
+        <Input />
+        <Field.Warning hideIcon>Check it.</Field.Warning>
+      </Field.Root>,
+    );
+    expect(document.querySelector("[data-slot='field-warning-icon']")).toBeNull();
+  });
+
+  it("a disabled Field shows no warning message", () => {
+    render(
+      <Field.Root warning disabled>
+        <Field.Label>Email</Field.Label>
+        <Input />
+        <Field.Warning>Check it.</Field.Warning>
+      </Field.Root>,
+    );
+    expect(screen.queryByText("Check it.")).not.toBeInTheDocument();
+  });
+
+  it("a disabled Form (a Base UI fieldset) shows no warning message or amber control", async () => {
+    const { Form } = await import("../Form/Form");
+    render(
+      <Form.Root disabled errorSummary={false}>
+        <Field.Root warning>
+          <Field.Label>Email</Field.Label>
+          <Input />
+          <Field.Warning>Check it.</Field.Warning>
+        </Field.Root>
+      </Form.Root>,
+    );
+    expect(screen.queryByText("Check it.")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-slot='input-group']")).not.toHaveAttribute("data-warning");
+  });
+
+  it("with invalid too, both messages render and both describe the control", () => {
+    render(
+      <Field.Root warning invalid>
+        <Field.Label>Email</Field.Label>
+        <Input />
+        <Field.Error>Enter an email address.</Field.Error>
+        <Field.Warning>Looks like a personal address.</Field.Warning>
+      </Field.Root>,
+    );
+    const input = screen.getByRole("textbox", { name: "Email" });
+    const ids = input.getAttribute("aria-describedby")?.split(" ") ?? [];
+    const error = document.querySelector<HTMLElement>("[data-slot='field-error']")!;
+    const warning = document.querySelector<HTMLElement>("[data-slot='field-warning']")!;
+    expect(ids).toContain(warning.id);
+    expect(error).toBeInTheDocument();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(document.querySelector("[data-slot='field']")).toHaveAttribute("data-warning");
+  });
+});

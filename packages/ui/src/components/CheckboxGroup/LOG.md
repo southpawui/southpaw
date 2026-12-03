@@ -1,5 +1,14 @@
 # CheckboxGroup — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **No CheckboxGroup code change:** its Checkboxes take `warning` from the Field.Root, through Checkbox (see Checkbox's LOG).
+- **Stories:** States and Themes gain a warning entry.
+- **Tests:** in `lib/field-warning.test.tsx`.
+- **Sign-off:** 1 test in `CheckboxGroup.test.tsx` ("CheckboxGroup warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-11-28 — Returns to its default on form reset (GEO-979)
 
 After a form reset, the group kept its changed value: the boxes stayed as the user left them, and their hidden inputs went back to the states they had at mount, so the screen and FormData disagreed.

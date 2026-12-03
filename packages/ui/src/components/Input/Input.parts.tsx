@@ -16,6 +16,7 @@ import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { Button } from "../Button/Button";
 import { useControlSize, type ControlSize } from "../../lib/control-size";
+import { useFieldWarning } from "../../lib/field-warning";
 
 // Heavy deps — only pulled in when Input.Phone or Input.Card are used
 import {
@@ -151,6 +152,12 @@ export interface InputProps extends Omit<
   /** Show valid/success state — green border + checkmark */
   valid?: boolean;
   /**
+   * Amber border for a warning that doesn't block (GEO-955). Defaults to the Field.Root's
+   * `warning`; this prop wins. It outranks `valid`, `invalid` outranks it, and a disabled or
+   * read-only control shows none. The message is Field.Warning.
+   */
+  warning?: boolean;
+  /**
    * Height (and lg text size), from the density-aware control-height tokens, like NumberField
    * and Button. Defaults to the `size` of the nearest Form.Root, Field.Root or ButtonGroup
    * that sets one, then "md".
@@ -169,7 +176,8 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
       purpose,
       prepend,
       append,
-      valid,
+      valid: validProp,
+      warning: warningProp,
       size: sizeProp,
       htmlSize,
       type,
@@ -201,6 +209,13 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
       resolvedPrepend = <Icon />;
     }
 
+    const warning = useFieldWarning(warningProp, {
+      disabled: Boolean(props.disabled),
+      readOnly: Boolean(props.readOnly),
+    });
+    // Warning outranks valid (as NumberField)
+    const valid = validProp && !warning;
+
     // Auto-append checkmark when valid and no explicit append
     let resolvedAppend: React.ReactNode = append;
     if (valid && append === undefined) {
@@ -211,6 +226,7 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
       <div
         data-slot="input-group"
         data-size={size}
+        data-warning={warning ? "" : undefined}
         className={mergeClassName(
           cn(
             "flex items-center",
@@ -225,7 +241,11 @@ const BaseInputComponent = React.forwardRef<HTMLInputElement, InputProps>(
             "has-[:focus-visible]:sp-focus-ring",
             "has-[[data-invalid]]:border-danger",
             valid && "border-success",
+            // Warning (GEO-955): invalid's has-[] variant outranks it
+            warning && "border-warning hover:border-warning",
             "has-[:disabled]:bg-surface-sunken has-[:disabled]:opacity-[var(--sp-state-disabled-opacity)]",
+            // Disabled by a <fieldset> too: no state border
+            warning && "has-[:disabled]:border-border-control",
             "has-[input:read-only]:bg-surface-sunken has-[input:read-only]:border-border-default",
             config?.maxWidth,
           ),

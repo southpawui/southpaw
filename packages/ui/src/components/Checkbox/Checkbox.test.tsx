@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Checkbox } from "./Checkbox";
+import { Field } from "../Field/Field";
 
 describe("Checkbox", () => {
   describe("Root", () => {
@@ -189,5 +190,55 @@ describe("Checkbox form reset with the form prop (GEO-979)", () => {
       ),
     );
     expect(formValue("agree")).toBe("on");
+  });
+});
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("Checkbox warning (GEO-955)", () => {
+  const warned = () =>
+    [...document.querySelectorAll("[data-slot='checkbox']")].map((e) =>
+      e.hasAttribute("data-warning"),
+    );
+
+  it("takes the Field.Root's warning, without aria-invalid; its own prop wins", () => {
+    render(
+      <>
+        <Field.Root warning>
+          <Field.Label>A</Field.Label>
+          <Checkbox.Root />
+        </Field.Root>
+        <Field.Root warning>
+          <Field.Label>B</Field.Label>
+          <Checkbox.Root warning={false} />
+        </Field.Root>
+      </>,
+    );
+    expect(warned()).toEqual([true, false]);
+    expect(document.querySelector("[aria-invalid='true']")).toBeNull();
+  });
+
+  it("shows none while disabled or read-only", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <Checkbox.Root disabled />
+      </Field.Root>,
+    );
+    expect(warned()).toEqual([false]);
+  });
+
+  it("outranks valid, and the fill stays accent (border only)", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <Checkbox.Root valid defaultChecked />
+      </Field.Root>,
+    );
+    const c = document.querySelector<HTMLElement>("[data-slot='checkbox']")!;
+    expect(c.className).toContain("!border-warning");
+    expect(c.className).not.toContain("!bg-success");
+    expect(c.className).not.toContain("!bg-warning");
   });
 });

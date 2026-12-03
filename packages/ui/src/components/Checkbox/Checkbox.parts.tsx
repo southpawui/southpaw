@@ -7,6 +7,7 @@ import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
 import { useFormResetKey } from "../../lib/use-form-reset";
+import { useFieldWarning } from "../../lib/field-warning";
 
 /* ============================================================
  * Root
@@ -15,10 +16,22 @@ import { useFormResetKey } from "../../lib/use-form-reset";
 export interface CheckboxProps extends React.ComponentProps<typeof BaseCheckbox.Root> {
   /** Show valid/success state — green border when checked */
   valid?: boolean;
+  /**
+   * Amber border for a warning that doesn't block (GEO-955). Defaults to the Field.Root's
+   * `warning`; this prop wins. It outranks `valid`, invalid outranks it, and a disabled or
+   * read-only control shows none. The message is Field.Warning.
+   */
+  warning?: boolean;
 }
 
 const Root = React.forwardRef<HTMLButtonElement, CheckboxProps>(
-  ({ className, valid, children, ...props }, ref) => {
+  ({ className, valid: validProp, warning: warningProp, children, ...props }, ref) => {
+    const warning = useFieldWarning(warningProp, {
+      disabled: Boolean(props.disabled),
+      readOnly: Boolean(props.readOnly),
+    });
+    // Warning outranks valid
+    const valid = validProp && !warning;
     // GEO-979: remount on a form reset, so the control returns to its default (Base UI keeps
     // its value in state, which a native reset doesn't touch).
     const [resetKey, setResetElement] = useFormResetKey<HTMLButtonElement>({ form: props.form });
@@ -28,6 +41,7 @@ const Root = React.forwardRef<HTMLButtonElement, CheckboxProps>(
         key={resetKey}
         ref={mergedRef}
         data-slot="checkbox"
+        data-warning={warning ? "" : undefined}
         className={mergeClassName(
           cn(
             // Base — fixed size
@@ -47,6 +61,10 @@ const Root = React.forwardRef<HTMLButtonElement, CheckboxProps>(
             "data-[invalid]:!border-danger",
             // Valid
             valid && "data-[checked]:!border-success data-[checked]:!bg-success",
+            // Warning (GEO-955): an amber border, checked or not (the fill stays accent: an
+            // amber fill would put the white check on light amber in dark mode). Invalid's
+            // data-[invalid] variant outranks it; disabled by a group clears it.
+            warning && "!border-warning data-[disabled]:!border-border-control",
             // Disabled
             "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
           ),

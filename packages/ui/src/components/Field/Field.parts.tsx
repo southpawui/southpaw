@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { Field as BaseField } from "@base-ui/react/field";
-import { WarningCircle } from "@phosphor-icons/react";
+import { Warning as WarningIcon, WarningCircle } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { FormFieldContext } from "../Form/context";
 import { ControlSizeProvider, type ControlSize } from "../../lib/control-size";
+import { FieldWarningContext } from "../../lib/field-warning";
+import { useFieldRootContext } from "@base-ui/react/internals/field-root-context";
 
 /**
  * Whether the nearest Field.Root was given `invalid` (e.g. app or server validation). Base UI's
@@ -25,13 +27,22 @@ interface FieldRootProps extends React.ComponentProps<typeof BaseField.Root> {
    * control changes: the label, description and error keep their size.
    */
   size?: ControlSize;
+  /**
+   * A warning that doesn't block (GEO-955): the controls inside get an amber border and
+   * Field.Warning shows its message. Unlike `invalid`, it never sets `aria-invalid`. A control's
+   * own `warning` wins; `invalid` outranks it on the border; a disabled Field shows none.
+   */
+  warning?: boolean;
 }
 
 const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(
-  ({ className, orientation: orientationProp, size, ...props }, ref) => {
+  ({ className, orientation: orientationProp, size, warning = false, children, ...props }, ref) => {
     // GEO-935: inside a Form, the Form's layout is the default; the Field's own prop wins
     const formDefaults = React.useContext(FormFieldContext);
     const orientation = orientationProp ?? formDefaults?.orientation ?? "vertical";
+    // Disabled suppresses the warning (Carbon). The attribute follows the Field's own prop; the
+    // context (controls and Field.Warning) also follows a disabled Form or fieldset, below.
+    const warningActive = warning && !props.disabled;
     return (
       <ControlSizeProvider size={size}>
         <FieldInvalidContext.Provider value={Boolean(props.invalid)}>
@@ -39,6 +50,7 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(
             ref={ref}
             data-slot="field"
             data-orientation={orientation}
+            data-warning={warningActive ? "" : undefined}
             className={mergeClassName(
               cn(
                 "flex gap-1.5",
@@ -48,13 +60,29 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(
               className,
             )}
             {...props}
-          />
+          >
+            <WarningScope warning={warning}>{children}</WarningScope>
+          </BaseField.Root>
         </FieldInvalidContext.Provider>
       </ControlSizeProvider>
     );
   },
 );
 Root.displayName = "Field.Root";
+
+/**
+ * Provides the warning inside Base UI's Field, whose `disabled` also covers a disabled Base UI
+ * Fieldset around it (Form `disabled`, a disabled ButtonGroup). So a disabled Form shows no
+ * warning message or amber border either (sign-off /improve finding, GEO-955).
+ */
+function WarningScope({ warning, children }: { warning: boolean; children?: React.ReactNode }) {
+  const { disabled } = useFieldRootContext(true) ?? {};
+  return (
+    <FieldWarningContext.Provider value={warning && !disabled}>
+      {children}
+    </FieldWarningContext.Provider>
+  );
+}
 
 /* ----- Content (groups control + description in horizontal layout) ----- */
 const Content = React.forwardRef<HTMLDivElement, React.ComponentPropsWithRef<"div">>(
@@ -157,6 +185,51 @@ const Description = React.forwardRef<
   />
 ));
 Description.displayName = "Field.Description";
+
+/* ----- Warning (GEO-955) ----- */
+/*
+ * A non-blocking warning message. It's a Base UI Description, so the control lists it in
+ * `aria-describedby` and never gets `aria-invalid` (Carbon, Ant). It shows while the
+ * Field.Root has `warning` (and isn't disabled), the way Field.Error shows for `invalid`.
+ * Neutral text with an amber icon (Carbon): the text keeps full contrast. A visually hidden
+ * "Warning: " prefix tells screen-reader users what it is (GOV.UK). Not a live region: it's read
+ * with the control, like Field.Error. With an error too, put Field.Error first.
+ */
+interface FieldWarningProps extends React.ComponentProps<typeof BaseField.Description> {
+  /** Hide the warning icon. Default: false */
+  hideIcon?: boolean;
+  /** The visually hidden prefix, for translation. Default: "Warning: " */
+  srPrefix?: string;
+}
+
+const Warning = React.forwardRef<HTMLParagraphElement, FieldWarningProps>(
+  ({ className, hideIcon = false, srPrefix = "Warning: ", children, ...props }, ref) => {
+    const active = React.useContext(FieldWarningContext);
+    if (!active || children == null || children === false) return null;
+    return (
+      <BaseField.Description
+        ref={ref}
+        data-slot="field-warning"
+        className={mergeClassName(cn("text-fg-default flex gap-1.5 text-sm"), className)}
+        {...props}
+      >
+        {!hideIcon && (
+          <WarningIcon
+            aria-hidden="true"
+            data-slot="field-warning-icon"
+            weight="fill"
+            className="text-warning mt-0.5 h-4 w-4 shrink-0"
+          />
+        )}
+        <span>
+          <span className="sr-only">{srPrefix}</span>
+          {children}
+        </span>
+      </BaseField.Description>
+    );
+  },
+);
+Warning.displayName = "Field.Warning";
 
 /* ----- Error ----- */
 /*
@@ -349,6 +422,7 @@ export {
   Content as FieldContent,
   Label as FieldLabel,
   Description as FieldDescription,
+  Warning as FieldWarning,
   Error as FieldError,
   CharacterCount as FieldCharacterCount,
   Separator as FieldSeparator,

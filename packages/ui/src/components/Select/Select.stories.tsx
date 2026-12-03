@@ -451,6 +451,7 @@ const STATES = [
   "with value",
   "clearable",
   "valid",
+  "warning",
   "error",
   "disabled",
   "read-only",
@@ -462,7 +463,7 @@ function StateSelect({ state, size }: { state: State; size: (typeof SIZES)[numbe
   const preset =
     state === "default" || state === "error"
       ? undefined
-      : state === "valid"
+      : state === "valid" || state === "warning"
         ? "mango"
         : state === "read-only"
           ? "cherry"
@@ -508,13 +509,20 @@ function StateMatrix({ prefix = "" }: { prefix?: string }) {
           <ul className="grid gap-4 lg:grid-cols-3">
             {SIZES.map((size) => (
               <li key={size} className="min-w-0">
-                <Field.Root invalid={state === "error"} disabled={state === "disabled"}>
+                <Field.Root
+                  invalid={state === "error"}
+                  warning={state === "warning"}
+                  disabled={state === "disabled"}
+                >
                   <Field.Label>
                     Fruit ({prefix}
                     {state}, {size})
                   </Field.Label>
                   <StateSelect state={state} size={size} />
                   {state === "error" && <Field.Error>Choose a fruit.</Field.Error>}
+                  {state === "warning" && (
+                    <Field.Warning>Mango is out of season this week.</Field.Warning>
+                  )}
                 </Field.Root>
               </li>
             ))}

@@ -96,6 +96,18 @@ export const States: Story = {
       </div>
 
       <div>
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Warning</p>
+        <Field.Root warning>
+          <Field.Label>Plan</Field.Label>
+          <RadioGroup.Root>
+            <RadioOption value="free" label="Free" />
+            <RadioOption value="pro" label="Pro" />
+          </RadioGroup.Root>
+          <Field.Warning>Pro renews at the full price after the first year.</Field.Warning>
+        </Field.Root>
+      </div>
+
+      <div>
         <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Error</p>
         <Field.Root invalid>
           <Field.Label>Plan</Field.Label>
@@ -254,6 +266,14 @@ export const Themes: Story = {
                   </Field.Group>
                 </Field.Item>
               </RadioGroup.Root>
+            </Field.Root>
+            <Field.Root warning>
+              <Field.Label>Error</Field.Label>
+              <RadioGroup.Root>
+                <RadioOption value="free" label="Free" />
+                <RadioOption value="pro" label="Pro" />
+              </RadioGroup.Root>
+              <Field.Warning>Pro renews at the full price after the first year.</Field.Warning>
             </Field.Root>
             <Field.Root invalid>
               <Field.Label>Error</Field.Label>

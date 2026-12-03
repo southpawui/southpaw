@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Textarea } from "./Textarea";
+import { Field } from "../Field/Field";
 
 describe("Textarea", () => {
   it("renders a textarea element", () => {
@@ -215,5 +216,55 @@ describe("Textarea text size on touch (GEO-992)", () => {
   it("lg is already 16px", () => {
     const { container } = render(<Textarea aria-label="Message" size="lg" />);
     expect(container.querySelector("[data-slot='textarea-group']")).toHaveClass("text-base");
+  });
+});
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("Textarea warning (GEO-955)", () => {
+  const warned = () =>
+    [...document.querySelectorAll("[data-slot='textarea-group']")].map((e) =>
+      e.hasAttribute("data-warning"),
+    );
+
+  it("takes the Field.Root's warning, without aria-invalid; its own prop wins", () => {
+    render(
+      <>
+        <Field.Root warning>
+          <Field.Label>A</Field.Label>
+          <Textarea />
+        </Field.Root>
+        <Field.Root warning>
+          <Field.Label>B</Field.Label>
+          <Textarea warning={false} />
+        </Field.Root>
+      </>,
+    );
+    expect(warned()).toEqual([true, false]);
+    expect(document.querySelector("[aria-invalid='true']")).toBeNull();
+  });
+
+  it("shows none while disabled or read-only", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <Textarea disabled />
+      </Field.Root>,
+    );
+    expect(warned()).toEqual([false]);
+  });
+
+  it("outranks valid: no success border or check", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <Textarea valid />
+      </Field.Root>,
+    );
+    const g = document.querySelector<HTMLElement>("[data-slot='textarea-group']")!;
+    expect(g.className).toContain("!border-warning");
+    expect(g.className).not.toContain("!border-success");
+    expect(document.querySelector("[data-slot='textarea-valid']")).toBeNull();
   });
 });

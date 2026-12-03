@@ -498,10 +498,16 @@ function StateField({
 }) {
   return (
     <Autocomplete.Root items={tags} {...root}>
-      <Field.Root invalid={invalid} disabled={root.disabled}>
+      <Field.Root invalid={invalid} disabled={root.disabled} warning={root.warning}>
         <Field.Label>{label}</Field.Label>
         <Autocomplete.Input placeholder="Search tags" />
-        {description && <Field.Description>{description}</Field.Description>}
+        {/* A warning's message is Field.Warning (GEO-955) */}
+        {description &&
+          (root.warning ? (
+            <Field.Warning>{description}</Field.Warning>
+          ) : (
+            <Field.Description>{description}</Field.Description>
+          ))}
         {error && <Field.Error match>{error}</Field.Error>}
       </Field.Root>
       <Autocomplete.Content />

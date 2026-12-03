@@ -503,3 +503,49 @@ describe("Select text size on touch (GEO-992)", () => {
     expect(trigger()).not.toHaveClass("pointer-coarse:text-base");
   });
 });
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("Select warning (GEO-955)", () => {
+  const triggers = () =>
+    [...document.querySelectorAll("[data-slot='select-trigger']")].map((t) =>
+      t.hasAttribute("data-warning"),
+    );
+
+  it("takes the Field.Root's warning, without aria-invalid; its own prop wins", () => {
+    render(
+      <>
+        <Field.Root warning>
+          <Field.Label>A</Field.Label>
+          <Select.Root>
+            <Select.Trigger />
+          </Select.Root>
+        </Field.Root>
+        <Field.Root warning>
+          <Field.Label>B</Field.Label>
+          <Select.Root>
+            <Select.Trigger warning={false} />
+          </Select.Root>
+        </Field.Root>
+      </>,
+    );
+    expect(triggers()).toEqual([true, false]);
+    expect(document.querySelector("[aria-invalid='true']")).toBeNull();
+  });
+
+  it("disabled and read-only clear the border through state variants (they live on Root)", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <Select.Root readOnly>
+          <Select.Trigger />
+        </Select.Root>
+      </Field.Root>,
+    );
+    const t = document.querySelector<HTMLElement>("[data-slot='select-trigger']")!;
+    expect(t.className).toContain("disabled:border-border-control");
+    expect(t.className).toContain("data-[readonly]:border-border-default");
+    expect(t).toHaveAttribute("data-readonly");
+  });
+});

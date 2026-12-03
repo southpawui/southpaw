@@ -155,3 +155,33 @@ describe("CheckboxGroup form reset (GEO-979)", () => {
     remove.mockRestore();
   });
 });
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("CheckboxGroup warning (GEO-955)", () => {
+  it("its Checkboxes take the Field.Root's warning; a disabled group shows none", () => {
+    const { unmount } = render(
+      <Field.Root warning>
+        <CheckboxGroup.Root aria-label="Topics">
+          <Checkbox.Root value="a" aria-label="A" />
+          <Checkbox.Root value="b" aria-label="B" />
+        </CheckboxGroup.Root>
+      </Field.Root>,
+    );
+    const warned = () =>
+      [...document.querySelectorAll("[data-slot='checkbox']")].map((c) =>
+        c.hasAttribute("data-warning"),
+      );
+    expect(warned()).toEqual([true, true]);
+    unmount();
+    render(
+      <Field.Root warning disabled>
+        <CheckboxGroup.Root aria-label="Topics">
+          <Checkbox.Root value="a" aria-label="A" />
+        </CheckboxGroup.Root>
+      </Field.Root>,
+    );
+    expect(warned()).toEqual([false]);
+  });
+});

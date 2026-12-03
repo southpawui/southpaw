@@ -7,6 +7,7 @@ import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
 import { useFormResetKey } from "../../lib/use-form-reset";
+import { useFieldWarning } from "../../lib/field-warning";
 
 /* ============================================================
  * Root
@@ -38,41 +39,58 @@ Root.displayName = "RadioGroup.Root";
 export interface RadioGroupItemProps extends React.ComponentProps<typeof BaseRadio.Root> {
   /** Show valid/success state — green border when checked */
   valid?: boolean;
+  /**
+   * Amber border for a warning that doesn't block (GEO-955). Defaults to the Field.Root's
+   * `warning`; this prop wins. It outranks `valid`, invalid outranks it, and a disabled or
+   * read-only control shows none. The message is Field.Warning.
+   */
+  warning?: boolean;
 }
 
 const Item = React.forwardRef<HTMLButtonElement, RadioGroupItemProps>(
-  ({ className, valid, children, ...props }, ref) => (
-    <BaseRadio.Root
-      ref={ref}
-      data-slot="radio-item"
-      className={mergeClassName(
-        cn(
-          // Base — fixed size, circular
-          "inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full",
-          // Border
-          "border-border-control border-2",
-          // Transition
-          "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
-          // Hover
-          "hover:border-fg-muted",
-          // Focus
-          "focus-visible:sp-focus-ring",
-          // Checked — uses accent
-          "data-[checked]:border-accent",
-          // Invalid (from Field context)
-          "data-[invalid]:!border-danger",
-          // Valid
-          valid && "data-[checked]:!border-success",
-          // Disabled
-          "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
-        ),
-        className,
-      )}
-      {...props}
-    >
-      {children ?? <Indicator />}
-    </BaseRadio.Root>
-  ),
+  ({ className, valid: validProp, warning: warningProp, children, ...props }, ref) => {
+    const warning = useFieldWarning(warningProp, {
+      disabled: Boolean(props.disabled),
+      readOnly: Boolean(props.readOnly),
+    });
+    // Warning outranks valid
+    const valid = validProp && !warning;
+    return (
+      <BaseRadio.Root
+        ref={ref}
+        data-slot="radio-item"
+        data-warning={warning ? "" : undefined}
+        className={mergeClassName(
+          cn(
+            // Base — fixed size, circular
+            "inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full",
+            // Border
+            "border-border-control border-2",
+            // Transition
+            "transition-[border-color,box-shadow] duration-[var(--sp-duration-fast)] ease-[var(--sp-easing-default)]",
+            // Hover
+            "hover:border-fg-muted",
+            // Focus
+            "focus-visible:sp-focus-ring",
+            // Checked — uses accent
+            "data-[checked]:border-accent",
+            // Invalid (from Field context)
+            "data-[invalid]:!border-danger",
+            // Valid
+            valid && "data-[checked]:!border-success",
+            // Warning (GEO-955): amber border; invalid outranks it; a disabled group clears it
+            warning && "!border-warning data-[disabled]:!border-border-control",
+            // Disabled
+            "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-[var(--sp-state-disabled-opacity)]",
+          ),
+          className,
+        )}
+        {...props}
+      >
+        {children ?? <Indicator />}
+      </BaseRadio.Root>
+    );
+  },
 );
 Item.displayName = "RadioGroup.Item";
 

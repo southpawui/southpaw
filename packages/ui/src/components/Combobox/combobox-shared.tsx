@@ -16,6 +16,7 @@ import { Spinner } from "../Spinner/Spinner";
 import { Button } from "../Button/Button";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { useReportControlSize } from "../../lib/control-size";
+import { useReportFieldWarning } from "../../lib/field-warning";
 
 /* ============================================================
  * Shared building blocks for Combobox and Autocomplete.
@@ -173,6 +174,8 @@ export interface ComboboxContextValue {
   size: ComboboxSize;
   /** The Input reports the size its Field gives it (GEO-989) */
   reportSize?: (size: "sm" | "md" | "lg" | undefined) => void;
+  /** The Input reports the warning its Field gives it (GEO-955) */
+  reportWarning?: (warning: boolean) => void;
   highlight: ComboboxHighlight;
   valid: boolean;
   warning: boolean;
@@ -724,6 +727,7 @@ export function createInput(kind: ComboboxKind) {
     ) => {
       const ctx = useComboboxContext(`${kindName(kind)}.Input`);
       useReportControlSize(ctx.reportSize);
+      useReportFieldWarning(ctx.reportWarning);
       const inputRef = React.useRef<HTMLInputElement>(null);
       const ref = useMergedRef(forwardedRef, inputRef);
       const hintId = React.useId();

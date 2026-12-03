@@ -90,6 +90,19 @@ export const States: Story = {
       </div>
 
       <div>
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Warning</p>
+        <Field.Root warning>
+          <Field.Label>Preferences</Field.Label>
+          <CheckboxGroup.Root>
+            <CheckboxOption name="email" label="Email notifications" />
+            <CheckboxOption name="sms" label="SMS notifications" />
+            <CheckboxOption name="push" label="Push notifications" />
+          </CheckboxGroup.Root>
+          <Field.Warning>SMS messages may cost you at your network rate.</Field.Warning>
+        </Field.Root>
+      </div>
+
+      <div>
         <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">Error</p>
         <Field.Root invalid>
           <Field.Label>Preferences</Field.Label>
@@ -176,6 +189,14 @@ export const Themes: Story = {
             </Field.Root>
 
             {/* Error */}
+            <Field.Root warning>
+              <Field.Label>Error</Field.Label>
+              <CheckboxGroup.Root>
+                <CheckboxOption name="a" label="Option A" />
+                <CheckboxOption name="b" label="Option B" />
+              </CheckboxGroup.Root>
+              <Field.Warning>SMS messages may cost you at your network rate.</Field.Warning>
+            </Field.Root>
             <Field.Root invalid>
               <Field.Label>Error</Field.Label>
               <CheckboxGroup.Root>

@@ -329,3 +329,40 @@ describe("OTPField text size on touch (GEO-992)", () => {
     }
   });
 });
+
+/* ============================================================
+ * Warning from the Field (GEO-955)
+ * ============================================================ */
+describe("OTPField warning (GEO-955)", () => {
+  const warned = () =>
+    [...document.querySelectorAll("[data-slot='otp-field']")].map((e) =>
+      e.hasAttribute("data-warning"),
+    );
+
+  it("takes the Field.Root's warning, without aria-invalid; its own prop wins", () => {
+    render(
+      <>
+        <Field.Root warning>
+          <Field.Label>A</Field.Label>
+          <OTPField.Root length={4} />
+        </Field.Root>
+        <Field.Root warning>
+          <Field.Label>B</Field.Label>
+          <OTPField.Root length={4} warning={false} />
+        </Field.Root>
+      </>,
+    );
+    expect(warned()).toEqual([true, false]);
+    expect(document.querySelector("[aria-invalid='true']")).toBeNull();
+  });
+
+  it("shows none while disabled or read-only", () => {
+    render(
+      <Field.Root warning>
+        <Field.Label>A</Field.Label>
+        <OTPField.Root length={4} disabled />
+      </Field.Root>,
+    );
+    expect(warned()).toEqual([false]);
+  });
+});

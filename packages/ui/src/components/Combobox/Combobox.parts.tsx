@@ -44,6 +44,7 @@ import {
   type Sentinel,
 } from "./combobox-shared";
 import { ControlSizeContext, type ControlSize } from "../../lib/control-size";
+import { FieldWarningContext } from "../../lib/field-warning";
 
 export type {
   ComboboxContentProps,
@@ -141,7 +142,7 @@ function Root<Value = any, Multiple extends boolean | undefined = false>(
     size: sizeProp,
     highlight = "subtle",
     valid = false,
-    warning = false,
+    warning: warningProp,
     loading = false,
     error,
     onRetry,
@@ -198,6 +199,11 @@ function Root<Value = any, Multiple extends boolean | undefined = false>(
   const inheritedSize = React.useContext(ControlSizeContext);
   const [reportedSize, reportSize] = React.useState<ControlSize | undefined>(undefined);
   const size = sizeProp ?? reportedSize ?? inheritedSize ?? "md";
+  // Warning (GEO-955): its own prop, else the Field's. The Field usually sits inside the Root,
+  // so the Input reports the warning it sees (as for size). None while disabled or read-only.
+  const warningAbove = React.useContext(FieldWarningContext);
+  const [reportedWarning, reportWarning] = React.useState<boolean | undefined>(undefined);
+  const warning = !disabled && !readOnly && (warningProp ?? reportedWarning ?? warningAbove);
 
   const isMultiple = !!multiple;
   const labels = React.useMemo(() => ({ ...defaultLabels, ...labelsProp }), [labelsProp]);
@@ -532,6 +538,7 @@ function Root<Value = any, Multiple extends boolean | undefined = false>(
     kind: "combobox",
     size,
     reportSize,
+    reportWarning,
     highlight,
     valid,
     warning,

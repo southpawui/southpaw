@@ -304,7 +304,13 @@ function MultipleDemo(
       <Field.Root>
         <Field.Label>{label}</Field.Label>
         <Combobox.Input placeholder="Add a language" />
-        {description && <Field.Description>{description}</Field.Description>}
+        {/* A warning's message is Field.Warning (GEO-955) */}
+        {description &&
+          (root.warning ? (
+            <Field.Warning>{description}</Field.Warning>
+          ) : (
+            <Field.Description>{description}</Field.Description>
+          ))}
       </Field.Root>
       <Combobox.Content />
     </Combobox.Root>
@@ -743,10 +749,16 @@ function StateField({
 }) {
   return (
     <Combobox.Root items={fruits} {...root}>
-      <Field.Root invalid={invalid} disabled={root.disabled}>
+      <Field.Root invalid={invalid} disabled={root.disabled} warning={root.warning}>
         <Field.Label>{label}</Field.Label>
         <Combobox.Input placeholder="Choose a fruit" {...input} />
-        {description && <Field.Description>{description}</Field.Description>}
+        {/* A warning's message is Field.Warning (GEO-955) */}
+        {description &&
+          (root.warning ? (
+            <Field.Warning>{description}</Field.Warning>
+          ) : (
+            <Field.Description>{description}</Field.Description>
+          ))}
         {error && <Field.Error match>{error}</Field.Error>}
       </Field.Root>
       <Combobox.Content />
@@ -804,10 +816,16 @@ function MultiStateField({
       defaultValue={["TypeScript", "Rust"]}
       {...(root as ComboboxRootProps<string, true>)}
     >
-      <Field.Root invalid={invalid} disabled={root.disabled}>
+      <Field.Root invalid={invalid} disabled={root.disabled} warning={root.warning}>
         <Field.Label>{label}</Field.Label>
         <Combobox.Input />
-        {description && <Field.Description>{description}</Field.Description>}
+        {/* A warning's message is Field.Warning (GEO-955) */}
+        {description &&
+          (root.warning ? (
+            <Field.Warning>{description}</Field.Warning>
+          ) : (
+            <Field.Description>{description}</Field.Description>
+          ))}
         {error && <Field.Error match>{error}</Field.Error>}
       </Field.Root>
       <Combobox.Content />

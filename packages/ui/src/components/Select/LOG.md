@@ -1,5 +1,16 @@
 # Select — Change Log
 
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
+
+- **`warning` on Select.Trigger** (its own, else the Field.Root's) gives an amber border and `data-warning`. It outranks `valid`, and `data-[invalid]:!border-danger` outranks it.
+- **Disabled and read-only live on Root,** so the trigger's `disabled:` and `data-[readonly]:` border variants clear the amber, not JS.
+- **Hover** keeps the amber.
+- **Stories:** States and Themes gain a warning row (mango, at every size) with a Field.Warning.
+- **Tests:** in `lib/field-warning.test.tsx`.
+- **Sign-off:** 2 tests in `Select.test.tsx` ("Select warning (GEO-955)"), so this commit carries its own. The cross-control checks stay in `lib/field-warning.test.tsx`.
+
 ## 2026-12-02 — 16px with a touch pointer, so iOS doesn't zoom on focus (GEO-992)
 
 iPhone Safari zooms the page into a focused field whose text is under 16px. George chose sizing by pointer type ("ios c"): `pointer-coarse:text-base`, so 16px when the primary pointer is coarse (every iPhone, portrait and landscape), and 14px with a mouse or trackpad (desktop unchanged). Research, decision and measurements: `packages/ui/RESEARCH-ios-focus-zoom.md`.
