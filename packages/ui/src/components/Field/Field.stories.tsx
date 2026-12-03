@@ -2,6 +2,11 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { Field } from "./Field";
 import { Input } from "../Input/Input";
+import { Textarea } from "../Textarea/Textarea";
+import { Select } from "../Select/Select";
+import { NumberField } from "../NumberField/NumberField";
+import { Checkbox } from "../Checkbox/Checkbox";
+import { RadioGroup } from "../RadioGroup/RadioGroup";
 
 const meta: Meta = {
   title: "Components/Field",
@@ -27,6 +32,27 @@ export const States: Story = {
         <Field.Label required>Required</Field.Label>
         <Input type="text" placeholder="This field is required" required />
         <Field.Description>As it appears on your ID.</Field.Description>
+      </Field.Root>
+
+      <Field.Root>
+        <Field.Label>Valid</Field.Label>
+        <Input type="email" defaultValue="sarah@example.com" valid />
+        <Field.Description>We&apos;ll send the receipt here.</Field.Description>
+      </Field.Root>
+
+      <Field.Root warning>
+        <Field.Label>Warning</Field.Label>
+        <Input type="email" defaultValue="sarah@gmail.com" />
+        <Field.Warning>
+          That looks like a personal address. Use your work email if you have one.
+        </Field.Warning>
+      </Field.Root>
+
+      <Field.Root warning invalid>
+        <Field.Label>Error and warning</Field.Label>
+        <Input type="email" defaultValue="sarah@gmail" />
+        <Field.Error>Enter an email address like name@example.com.</Field.Error>
+        <Field.Warning>That looks like a personal address.</Field.Warning>
       </Field.Root>
 
       <Field.Root invalid>
@@ -443,6 +469,15 @@ export const Themes: Story = {
               <Input type="email" placeholder="you@example.com" />
               <Field.Description>Hint text.</Field.Description>
             </Field.Root>
+            <Field.Root>
+              <Field.Label>Valid state</Field.Label>
+              <Input type="email" defaultValue="sarah@example.com" valid />
+            </Field.Root>
+            <Field.Root warning>
+              <Field.Label>Warning state</Field.Label>
+              <Input type="email" defaultValue="sarah@gmail.com" />
+              <Field.Warning>Looks like a personal address.</Field.Warning>
+            </Field.Root>
             <Field.Root invalid>
               <Field.Label>Error state</Field.Label>
               <Input type="email" defaultValue="bad" />
@@ -455,6 +490,90 @@ export const Themes: Story = {
           </div>
         </div>
       ))}
+    </div>
+  ),
+};
+
+/* ============================================================
+ * WARNING (GEO-955): a non-blocking state, Field-wide
+ * ============================================================ */
+
+const DAYS = { mon: "Monday", sat: "Saturday" };
+
+export const Warning: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "`warning` on Field.Root gives every control inside an amber border, and Field.Warning shows the message: an amber icon, neutral text and a hidden \"Warning:\" prefix. It's part of the control's description and never sets `aria-invalid`, so it doesn't block. A control's own `warning` wins; `invalid` outranks it on the border, and both messages show (error first); a disabled or read-only control shows none.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-6 sm:max-w-md">
+      <Field.Root warning>
+        <Field.Label>Work email</Field.Label>
+        <Input purpose="email" defaultValue="sarah@gmail.com" />
+        <Field.Warning>That looks like a personal address.</Field.Warning>
+      </Field.Root>
+      <Field.Root warning>
+        <Field.Label>Message</Field.Label>
+        <Textarea defaultValue="Thanks!" rows={2} />
+        <Field.Warning>Short messages often get missed. Add some detail.</Field.Warning>
+      </Field.Root>
+      <Field.Root warning>
+        <Field.Label>Delivery day</Field.Label>
+        <Select.Root items={DAYS} defaultValue="sat">
+          <Select.Trigger>
+            <Select.Value />
+          </Select.Trigger>
+          <Select.Portal>
+            <Select.Positioner>
+              <Select.Popup>
+                <Select.List>
+                  {Object.entries(DAYS).map(([v, label]) => (
+                    <Select.Item key={v} value={v}>
+                      <Select.ItemIndicator />
+                      <Select.ItemText>{label}</Select.ItemText>
+                    </Select.Item>
+                  ))}
+                </Select.List>
+              </Select.Popup>
+            </Select.Positioner>
+          </Select.Portal>
+        </Select.Root>
+        <Field.Warning>Saturday deliveries cost £5 more.</Field.Warning>
+      </Field.Root>
+      <Field.Root warning>
+        <Field.Label>Quantity</Field.Label>
+        <NumberField.Root defaultValue={250}>
+          <NumberField.Group />
+        </NumberField.Root>
+        <Field.Warning>That&apos;s more than we usually ship in one order.</Field.Warning>
+      </Field.Root>
+      <Field.Root warning>
+        <Field.Group direction="row">
+          <Checkbox.Root defaultChecked />
+          <Field.Content>
+            <Field.Label className="cursor-pointer">Share my profile publicly</Field.Label>
+            <Field.Warning>Anyone with the link will see your name and photo.</Field.Warning>
+          </Field.Content>
+        </Field.Group>
+      </Field.Root>
+      <Field.Root warning>
+        <Field.Label>Plan</Field.Label>
+        <RadioGroup.Root defaultValue="pro">
+          {(["free", "pro"] as const).map((v) => (
+            <Field.Item key={v}>
+              <Field.Group direction="row">
+                <RadioGroup.Item value={v} aria-label={v === "free" ? "Free" : "Pro"} />
+                <span className="text-fg-default text-sm">{v === "free" ? "Free" : "Pro"}</span>
+              </Field.Group>
+            </Field.Item>
+          ))}
+        </RadioGroup.Root>
+        <Field.Warning>Pro renews at the full price after the first year.</Field.Warning>
+      </Field.Root>
     </div>
   ),
 };

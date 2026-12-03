@@ -13,6 +13,7 @@ import {
   FieldContent,
   FieldDescription,
   FieldError,
+  FieldWarning,
   FieldGroup,
   FieldItem,
   FieldLabel,
@@ -29,6 +30,7 @@ export const Field: {
   Label: typeof FieldLabel;
   Description: typeof FieldDescription;
   Error: typeof FieldError;
+  Warning: typeof FieldWarning;
   CharacterCount: typeof FieldCharacterCount;
   Separator: typeof FieldSeparator;
   Group: typeof FieldGroup;
@@ -40,6 +42,7 @@ export const Field: {
   Label: FieldLabel,
   Description: FieldDescription,
   Error: FieldError,
+  Warning: FieldWarning,
   CharacterCount: FieldCharacterCount,
   Separator: FieldSeparator,
   Group: FieldGroup,

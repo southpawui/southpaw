@@ -1,5 +1,65 @@
 # Field — Change Log
 
+## 2026-12-03 — Sign-off (GEO-955)
+
+George signed off ("sign off 955"). The coordinator checked it in Chromium:
+
+- 110 stories across the 11 components, with no errors, duplicate ids or function classes;
+- every Field.Warning referenced by `aria-describedby`, and none in a live region;
+- in the Warning story, all 7 controls amber `#b45309`, with no `aria-invalid`;
+- Themes are right, and the Valid rows are right in all 3 themes.
+
+**/improve (scoped), one finding, fixed: a warning inside a disabled Form.**
+
+- **Cause.** Field.Root only knew its own `disabled` prop. Inside `<Form.Root disabled>` (a Base UI Fieldset), the warning context stayed on. The controls' borders cleared through their `:disabled` variants, but Field.Warning still showed its message, against decision 6a.
+- **Fix.** The context is now provided inside `BaseField.Root` by a small `WarningScope`. It reads Base UI's field context (`useFieldRootContext`), whose `disabled` includes an enclosing Base UI Fieldset, so Form `disabled` and a disabled ButtonGroup are both covered. The Root's `data-warning` attribute still follows only the Field's own prop.
+- **Test:** inside a disabled Form, there's no message and no amber control.
+
+**Tests:** each control's commit carries its own tests, in its own test file. The cross-control suite stays in `lib/field-warning.test.tsx`.
+
+## 2026-12-02 — Warning state from the Field (GEO-955)
+
+George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999. The research is in RESEARCH.md › "Warning state (GEO-955)".
+
+**`warning` on Field.Root**
+
+- It reaches the controls through `FieldWarningContext`, in the new client module `lib/field-warning.ts`, read with `useFieldWarning`.
+- A control's own `warning` wins over it (Ant's model).
+- A disabled Field provides no warning (Carbon), and `data-warning` is set on the Root.
+
+**`Field.Warning`, a new part**
+
+- **Built on Base UI's Description,** so the control lists it in `aria-describedby` and never gets `aria-invalid` (Carbon, Ant).
+- **When it shows:** while the Root has `warning` and isn't disabled, the way Field.Error shows for `invalid`.
+- **Look:** neutral text (`text-fg-default`) with an amber filled triangle (Carbon), so the text keeps full contrast. The `--sp-warning` token is only 5.0:1 on white.
+- **Screen readers:** a visually hidden "Warning: " prefix (GOV.UK), translatable through `srPrefix`. `hideIcon` drops the icon.
+- **Not a live region:** it's read with the control, like Field.Error (8a).
+- **Error and warning together:** the border shows the error, and both messages render (5a). Put Field.Error first.
+
+**Controls:** see each control's LOG. Input, Textarea, Select, NumberField, OTPField, Combobox, Autocomplete, Checkbox, CheckboxGroup (through Checkbox) and RadioGroup.
+
+**Chromium, Field's new Warning story**
+
+- **Every control:** Input, Textarea, Select, NumberField, Checkbox and Radio each have an amber `#b45309` border (the token), `data-warning`, the warning in their `aria-describedby`, and no `aria-invalid`. Hovering keeps the amber.
+- **Message:** neutral text `rgb(11,26,51)`, an amber icon, and it reads "Warning: …".
+- **Themes:** dark is `#fcd34d` with light text; high contrast is `#7a4100` with black text.
+- **Error and warning:** a red border, `aria-invalid="true"`, and the messages in the order error, then warning.
+
+**Stories:** a new Warning story (six controls). States gains Warning and "Error and warning"; Themes gains a warning state.
+
+- **Coordinator review:** States and Themes had no valid row. That was a gap from before GEO-955, but both stories are being edited here, so each now has a Valid row (an Input with `valid` in a Field) in States and in every theme.
+
+**Tests:** 6 in Field.test:
+
+- hidden without `warning`;
+- shown as a description, without `aria-invalid` and not live;
+- the prefix, `srPrefix`, the icon and neutral text;
+- `hideIcon`;
+- a disabled Field;
+- error and warning together.
+
+The cascade across controls is in `lib/field-warning.test.tsx` (16 tests).
+
 ## 2026-11-28 — `size` on Field.Root (GEO-954)
 
 - **`size` sm/md/lg** on Field.Root is the default size for the controls inside, through `lib/control-size.tsx` (`ControlSizeProvider`). The nearest sized container wins, so it beats an outer Form.Root `size`, and a ButtonGroup inside the Field beats it. A control's own `size` wins over all of them (George, sign-off: precedence a).
