@@ -17,6 +17,7 @@ import { Button } from "../Button/Button";
 import { Tooltip } from "../Tooltip/Tooltip";
 import { useReportControlSize } from "../../lib/control-size";
 import { useReportFieldWarning } from "../../lib/field-warning";
+import { useLabelableId } from "@base-ui/react/internals/labelable-provider";
 
 /* ============================================================
  * Shared building blocks for Combobox and Autocomplete.
@@ -726,6 +727,11 @@ export function createInput(kind: ComboboxKind) {
       forwardedRef,
     ) => {
       const ctx = useComboboxContext(`${kindName(kind)}.Input`);
+      // GEO-994: our Field sits inside the Combobox Root, so Base UI's Root registers its id
+      // with no Field and the Field.Label's `for` pointed at an id nothing had. The control
+      // (this input, or the full-screen button) registers with the Field itself, so the label
+      // points at it and clicking the label focuses it.
+      const controlId = useLabelableId({ id: props.id });
       useReportControlSize(ctx.reportSize);
       useReportFieldWarning(ctx.reportWarning);
       const inputRef = React.useRef<HTMLInputElement>(null);
@@ -755,6 +761,8 @@ export function createInput(kind: ComboboxKind) {
         ctx.fullScreenInputRef.current = {
           props: {
             ...props,
+            // The button in the field keeps the id the Field.Label points at (GEO-994)
+            id: undefined,
             // The real input moves to the sheet, so its className goes with it (GEO-958: it
             // was left behind, so the sheet's input lost it, string or function)
             className,
@@ -781,6 +789,9 @@ export function createInput(kind: ComboboxKind) {
             // Full screen: this button replaces the control, so controlProps land here too
             // (George: "a"). Spread first, so the button's own props win.
             {...(controlProps as React.ComponentProps<typeof Trigger>)}
+            // A consumer id first: Base UI's Trigger also registers the id it's given, and handing
+            // it ours would pin both registrations to the Field's default id
+            id={(props.id as string | undefined) ?? controlId}
             aria-label={(props["aria-label"] as string | undefined) ?? undefined}
             className={mergeClassName(
               cn(controlClasses(ctx), "cursor-default gap-2 pe-2 text-start", triggerOpenClasses),
@@ -844,6 +855,7 @@ export function createInput(kind: ComboboxKind) {
             className,
           )}
           {...props}
+          id={controlId}
           aria-describedby={describedBy}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}

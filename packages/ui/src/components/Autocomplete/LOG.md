@@ -1,5 +1,9 @@
 # Autocomplete — Change Log
 
+## 2026-12-05 — The Field label points at the input (GEO-994)
+
+- The same fix as Combobox: they share `createInput`. The Input registers its id with the Field, so the label's `for` matches and clicking it focuses the input. See Combobox/LOG.md.
+
 ## 2026-12-05 — Flaky "Try again" test: suite-wide timeouts (GEO-977)
 
 "error offers Try again without changing the text" sometimes failed under full-suite load. It timed out at 5.2s, just past Vitest's 5s default. It already waits on the real condition (`findByText` for the error), so there's no logic race; it was only slow.
