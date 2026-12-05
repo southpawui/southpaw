@@ -63,6 +63,7 @@ e2e/               — Playwright tests, screenshot tool, a11y audit, interact t
 ### CI (GitHub Actions)
 
 - Jobs: lint, typecheck, build, test, a11y (axe + Playwright)
+- `pnpm typecheck` = every workspace (`turbo typecheck`) + `pnpm typecheck:e2e`, which checks the root `e2e/*.ts` tools and `playwright.config.ts` via the root `tsconfig.json` (GEO-987)
 - CodeRabbit reviews on PRs (`.coderabbit.yaml`)
 
 ## Project Management
