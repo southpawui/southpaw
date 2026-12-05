@@ -451,3 +451,45 @@ export const SizeCascade: Story = {
     </div>
   ),
 };
+
+/* ============================================================
+ * MESSAGES (GEO-988): read on the slot you enter on
+ * ============================================================ */
+
+export const Messages: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "The hint, error and warning are read on the slot you enter on: by Tab, Shift+Tab or a click. Slots reached by typing or the arrow keys don't re-read them. The group keeps its own description too (Base UI). Every slot is marked invalid in the error state.",
+      },
+    },
+  },
+  render: () => (
+    <div className={`flex flex-col gap-6 ${WRAP}`}>
+      <Button variant="outline" className="self-start">
+        Before
+      </Button>
+      <Field.Root>
+        <Field.Label>Hint only</Field.Label>
+        <OTPField.Root length={6} groups={[3, 3]} />
+        <Field.Description>We sent a 6-digit code to the number ending 123.</Field.Description>
+      </Field.Root>
+      <Field.Root invalid>
+        <Field.Label>With an error</Field.Label>
+        <OTPField.Root length={6} groups={[3, 3]} />
+        <Field.Description>We sent a 6-digit code to the number ending 123.</Field.Description>
+        <Field.Error>Enter the full 6-digit code.</Field.Error>
+      </Field.Root>
+      <Field.Root warning>
+        <Field.Label>With a warning</Field.Label>
+        <OTPField.Root length={6} groups={[3, 3]} defaultValue="482" />
+        <Field.Description>We sent a 6-digit code to the number ending 123.</Field.Description>
+        <Field.Warning>This code expires in under a minute.</Field.Warning>
+      </Field.Root>
+      <Button variant="outline" className="self-start">
+        After
+      </Button>
+    </div>
+  ),
+};

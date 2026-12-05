@@ -101,3 +101,68 @@ George agreed with all 11 recommendations ("OTP: agree"), relayed by the coordin
 9. **`blurOnComplete`** and selectOnFocus, both opt-in. _Correction during the build: Base UI already selects a filled slot on every focus path, so a `selectOnFocus` prop would do nothing and was not added. See LOG.md._
 10. **CSS fake caret:** static under reduced motion and hidden in forced colours.
 11. **"Single input (GOV.UK)"** story using Input, plus a docs note.
+
+---
+
+## Messages on the code slots (GEO-988)
+
+Researched 2026-12-03 from component source on GitHub main, plus the docs and accessibility write-ups. **(unverified)** marks what I couldn't confirm. **No real screen reader was run.** VoiceOver and NVDA need a human pass.
+
+| Component                           | Real inputs                                                           | aria-invalid on                                                        | aria-describedby on                                                              | Per-slot label                                                | Message repeated per slot? |
+| ----------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------- | -------------------------- |
+| Base UI OTPField (ours underneath)  | one per slot, plus an aria-hidden hidden input                        | every slot                                                             | **group only** (`OTPFieldRoot` merges the Field description and error ids there) | slot 0 takes the Field label; the rest take your `aria-label` | no                         |
+| Chakra v3 / Ark / Zag pin-input     | one per slot, plus a hidden input                                     | every slot                                                             | group only (`PinInputControl`)                                                   | "pin code n of m"                                             | no                         |
+| Ant Input.OTP                       | one per cell                                                          | every cell (deliberately not the group: "not supported on role=group") | group (from Form.Item)                                                           | "Character n of m"                                            | no                         |
+| Mantine PinInput                    | one per slot, plus a hidden input                                     | every slot (boolean `error`)                                           | none in practice (no Input.Wrapper)                                              | the same `ariaLabel` on all                                   | no                         |
+| shadcn / input-otp                  | **one** real input; the slots are divs                                | the docs put it on the slot divs (no effect for assistive tech)        | none built in                                                                    | n/a                                                           | no                         |
+| Telerik KendoReact OTPInput (extra) | one per cell                                                          | every cell                                                             | **every cell**                                                                   | yes                                                           | **yes**                    |
+| GOV.UK                              | **one input** (`autocomplete="one-time-code"`, `inputmode="numeric"`) | the input                                                              | the input                                                                        | n/a                                                           | n/a                        |
+| MUI, Carbon, Spectrum S2, Primer    | no component                                                          | —                                                                      | —                                                                                | —                                                             | —                          |
+
+**Assistive-tech notes**
+
+- **Group name:** announced when focus moves into the group (a11ysupport.io).
+- **Group description is unreliable.** VoiceOver ignores `aria-describedby` on a group (WebKit bug 256302). JAWS and Edge read it; NVDA and Chrome are reported both ways (WebAIM thread, anecdotal).
+- **Radix's docs:** "there is no singular established pattern in WCAG guidelines" for split OTP inputs.
+- **GOV.UK** uses one input for codes. Its stated reason, given for sort codes, is that one input avoids users "needing to read and understand multiple input labels".
+
+### Southpaw today (measured in Chromium, OTPField States, error state)
+
+| Element                | Labelled by        | aria-invalid | aria-describedby |
+| ---------------------- | ------------------ | ------------ | ---------------- |
+| Group (`role="group"`) | the Field label    | none         | the Field error  |
+| Slot 1                 | the Field label    | true         | none             |
+| Slots 2–6              | "Character n of 6" | true         | none             |
+
+- **The same applies to Field.Description and Field.Warning** (GEO-955).
+- **Focus is a roving tab stop:** only one slot has `tabIndex=0`. Tab enters at slot 0 on first entry, or at the slot you were last on. Typing auto-advances focus to the next slot, so **a description on every slot would be re-read after every digit typed.**
+
+### Decisions (George, 2026-12-03: "988 a a, I'll do VoiceOver")
+
+1. **1a.** The slot you **enter** on gets the Field's `aria-describedby` (hint, error, warning). Entering means coming from outside the group: Tab, Shift+Tab, or a click. Slots reached by typing or arrow keys don't get it, so the messages aren't re-read after every digit. The group keeps its own description.
+2. **2a.** No live announcement.
+3. **Screen readers.** George tests with VoiceOver. NVDA is skipped because there's no Windows machine.
+
+### VoiceOver script (Safari + VoiceOver)
+
+**Setup**
+
+- Run Storybook on :6007 from `geo-988-otp-slot-descriptions`.
+- In Safari › Settings › Advanced, turn on "Press Tab to highlight each item on a webpage". Without it, Tab skips the Before and After buttons.
+- In VoiceOver Utility › Verbosity › Hints, turn on "Speak hints". VoiceOver reads `aria-describedby` as a hint after a short pause, so with hints off you won't hear any messages.
+- Open <http://localhost:6007/iframe.html?id=components-otpfield--messages&viewMode=story> (the story by itself, without the Storybook sidebar). Reload before you start, then turn VoiceOver on with Cmd+F5.
+
+The phrases below are what Chromium's accessibility tree exposes. VoiceOver's exact wording and order can differ ("edit text" or "text field"; it may say "group" when you enter the slots). What matters is whether the messages are read.
+
+| #   | Do this                                                   | You should hear                                                                                                                                                 | Messages read?             |
+| --- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 1   | Click "Before", then press **Tab**                        | "Hint only, edit text", then after a pause "We sent a 6-digit code to the number ending 123."                                                                   | **Yes**                    |
+| 2   | Press **Tab**                                             | "With an error, invalid data, edit text", then "We sent a 6-digit code to the number ending 123. Error: Enter the full 6-digit code."                           | **Yes**                    |
+| 3   | Type **4**, then **8**                                    | "4" and "Character 2 of 6, invalid data…", then "8" and "Character 3 of 6, invalid data…"                                                                       | **No**                     |
+| 4   | Press **Left Arrow**                                      | "Character 2 of 6, invalid data, edit text"                                                                                                                     | **No**                     |
+| 5   | Press **Tab**                                             | "Character 4 of 6, edit text" (this field starts with 482, so you enter at the first empty slot), then "We sent… Warning: This code expires in under a minute." | **Yes**, and not "invalid" |
+| 6   | Press **Tab** to reach "After", then **Shift+Tab**        | The same as step 5                                                                                                                                              | **Yes**                    |
+| 7   | With the mouse, click the **4th slot of "With an error"** | Focus moves to slot 3, the first empty one: "Character 3 of 6, invalid data…", then "We sent… Error: Enter the full 6-digit code."                              | **Yes**                    |
+| 8   | Type **1**                                                | "1" and "Character 4 of 6, invalid data…"                                                                                                                       | **No**                     |
+
+**Pass:** you hear the messages on steps 1, 2, 5, 6 and 7 and nowhere else. Please note any step where they're missing, repeated, or said twice.

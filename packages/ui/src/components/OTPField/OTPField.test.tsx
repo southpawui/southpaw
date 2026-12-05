@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { OTPField, defaultSlotLabel, type OTPFieldRootProps } from "./OTPField";
 import { Field } from "../Field/Field";
@@ -364,5 +364,193 @@ describe("OTPField warning (GEO-955)", () => {
       </Field.Root>,
     );
     expect(warned()).toEqual([false]);
+  });
+});
+
+/* ============================================================
+ * Messages on the slot you enter on (GEO-988)
+ * ============================================================ */
+describe("OTPField slot messages (GEO-988)", () => {
+  function Code(props: { invalid?: boolean; warning?: boolean; defaultValue?: string }) {
+    return (
+      <>
+        <button type="button">Before</button>
+        <Field.Root invalid={props.invalid} warning={props.warning}>
+          <Field.Label>Verification code</Field.Label>
+          <OTPField.Root length={4} defaultValue={props.defaultValue} />
+          <Field.Description>We sent a 4-digit code.</Field.Description>
+          {props.invalid && <Field.Error>Enter the full code.</Field.Error>}
+          <Field.Warning>This code expires soon.</Field.Warning>
+        </Field.Root>
+        <button type="button">After</button>
+      </>
+    );
+  }
+  const slotsOf = () =>
+    Array.from(document.querySelectorAll<HTMLInputElement>("[data-slot='otp-field-input']"));
+  const described = () =>
+    slotsOf()
+      .map((s) => (s.hasAttribute("aria-describedby") ? 1 : 0))
+      .join("");
+  const textOf = (el: HTMLElement) =>
+    (el.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" | ");
+
+  it("Tab in: the entered slot is described by the hint and error; the group keeps its own", async () => {
+    const user = userEvent.setup();
+    render(<Code invalid />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    expect(document.activeElement).toBe(slotsOf()[0]);
+    expect(described()).toBe("1000");
+    expect(textOf(slotsOf()[0]!)).toContain("We sent a 4-digit code.");
+    expect(textOf(slotsOf()[0]!)).toContain("Enter the full code.");
+    expect(document.querySelector("[data-slot='otp-field']")).toHaveAttribute("aria-describedby");
+  });
+
+  it("leaving the group clears the slot's description", async () => {
+    const user = userEvent.setup();
+    render(<Code invalid />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    expect(described()).toBe("1000");
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+    expect(described()).toBe("0000");
+  });
+
+  it("typing moves to the next slot without re-reading the messages", async () => {
+    const user = userEvent.setup();
+    render(<Code invalid />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    await user.keyboard("1");
+    expect(document.activeElement).toBe(slotsOf()[1]);
+    expect(described()).toBe("0000");
+  });
+
+  it("Shift+Tab in from after the field describes the slot it lands on", async () => {
+    const user = userEvent.setup();
+    render(<Code invalid defaultValue="12" />);
+    await user.click(screen.getByRole("button", { name: "After" }));
+    await user.tab({ shift: true });
+    const i = slotsOf().indexOf(document.activeElement as HTMLInputElement);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(described()).toBe(["0", "0", "0", "0"].map((d, j) => (j === i ? "1" : d)).join(""));
+  });
+
+  it("a click from outside describes the clicked slot; arrows inside don't", async () => {
+    const user = userEvent.setup();
+    render(<Code defaultValue="1234" />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.click(slotsOf()[3]!);
+    expect(document.activeElement).toBe(slotsOf()[3]);
+    expect(described()).toBe("0001");
+    await user.keyboard("{ArrowLeft}");
+    expect(document.activeElement).toBe(slotsOf()[2]);
+    expect(described()).toBe("0000");
+  });
+
+  it("a click past the first empty slot: Base UI moves focus there, and the description follows", async () => {
+    const user = userEvent.setup();
+    render(<Code invalid defaultValue="12" />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.click(slotsOf()[3]!);
+    const i = slotsOf().indexOf(document.activeElement as HTMLInputElement);
+    expect(described()).toBe(["0", "0", "0", "0"].map((d, j) => (j === i ? "1" : d)).join(""));
+    expect(textOf(slotsOf()[i]!)).toContain("Enter the full code.");
+  });
+
+  it("a warning is read on entry too, without aria-invalid", async () => {
+    const user = userEvent.setup();
+    render(<Code warning />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    expect(textOf(slotsOf()[0]!)).toContain("This code expires soon.");
+    expect(slotsOf()[0]).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("after typing, leaving and coming back reads the messages again", async () => {
+    const user = userEvent.setup();
+    render(<Code invalid />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    await user.keyboard("1");
+    expect(described()).toBe("0000");
+    await user.tab();
+    await user.tab({ shift: true });
+    const i = slotsOf().indexOf(document.activeElement as HTMLInputElement);
+    expect(i).toBe(1);
+    expect(described()).toBe("0100");
+  });
+
+  it("a message that appears while you're on the entry slot is added to it", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Code />);
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    expect(textOf(slotsOf()[0]!)).not.toContain("Enter the full code.");
+    rerender(<Code invalid />);
+    await waitFor(() => expect(textOf(slotsOf()[0]!)).toContain("Enter the full code."));
+  });
+
+  it("works when rendered into another window (an iframe)", () => {
+    const frame = document.createElement("iframe");
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    const host = doc.createElement("div");
+    doc.body.appendChild(host);
+    render(<OTPField.Root length={4} aria-label="Code" aria-describedby="hint" />, {
+      container: host,
+    });
+    const slots = Array.from(
+      doc.querySelectorAll<HTMLInputElement>("[data-slot='otp-field-input']"),
+    );
+    act(() => slots[0]!.focus());
+    expect(slots[0]).toHaveAttribute("aria-describedby", "hint");
+    fireEvent.keyDown(slots[0]!, { key: "ArrowRight" });
+    act(() => slots[1]!.focus());
+    expect(slots.map((el) => (el.hasAttribute("aria-describedby") ? 1 : 0)).join("")).toBe("0000");
+    frame.remove();
+  });
+
+  it("still calls the consumer's onBlur and onKeyDownCapture", async () => {
+    const user = userEvent.setup();
+    const onBlur = vi.fn();
+    const onKeyDownCapture = vi.fn();
+    render(
+      <>
+        <button type="button">Before</button>
+        <OTPField.Root
+          length={4}
+          aria-label="Code"
+          onBlur={onBlur}
+          onKeyDownCapture={onKeyDownCapture}
+        />
+        <button type="button">After</button>
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    await user.keyboard("1");
+    expect(onKeyDownCapture).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "After" }));
+    expect(onBlur).toHaveBeenCalled();
+  });
+
+  it("still calls the consumer's onFocus", async () => {
+    const user = userEvent.setup();
+    const onFocus = vi.fn();
+    render(
+      <>
+        <button type="button">Before</button>
+        <OTPField.Root length={4} aria-label="Code" onFocus={onFocus} />
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "Before" }));
+    await user.tab();
+    expect(onFocus).toHaveBeenCalled();
   });
 });

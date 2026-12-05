@@ -159,8 +159,9 @@ const Root = React.forwardRef<HTMLDivElement, OTPFieldRootProps>(
       (value, details) => {
         onValueComplete?.(value, details);
         if (!blurOnComplete) return;
-        const active = rootRef.current?.ownerDocument.activeElement;
-        if (active instanceof HTMLElement && rootRef.current?.contains(active)) active.blur();
+        // Not `instanceof HTMLElement`: that's false when the field renders into another window.
+        const active = rootRef.current?.ownerDocument.activeElement as HTMLElement | null;
+        if (active && rootRef.current?.contains(active)) active.blur();
       },
       [onValueComplete, blurOnComplete],
     );
@@ -203,6 +204,73 @@ const Root = React.forwardRef<HTMLDivElement, OTPFieldRootProps>(
       });
     }
 
+    // GEO-988: the messages (error, warning, hint) on the slot you enter on. Base UI describes
+    // only the group, which VoiceOver ignores. Every slot would re-read them after each digit
+    // (typing moves focus), so the focused slot gets the group's aria-describedby only until a
+    // key is pressed inside the group (typing, arrows, Backspace). Entering from outside (Tab,
+    // Shift+Tab, a click) resets that. It's synced on every focus and again after the task, so
+    // Base UI redirecting a click to the first empty slot still lands it on the right slot.
+    // While focus is inside, a change to the group's description (an error or warning that
+    // appears) is copied across too. Containment uses contains(), not instanceof, so it works
+    // when the field renders into another window (an iframe or a pop-out).
+    const { onFocus: onFocusProp, onBlur: onBlurProp, onKeyDownCapture: onKeyDownProp } = props;
+    const movedByKey = React.useRef(false);
+    const observer = React.useRef<MutationObserver | null>(null);
+    const syncDescription = React.useCallback(() => {
+      const group = rootRef.current;
+      if (!group) return;
+      const slots = group.querySelectorAll<HTMLInputElement>("[data-slot='otp-field-input']");
+      const active = group.ownerDocument.activeElement;
+      const ids = group.getAttribute("aria-describedby");
+      for (const input of slots) {
+        if (input === active && ids && !movedByKey.current) {
+          input.setAttribute("aria-describedby", ids);
+        } else {
+          input.removeAttribute("aria-describedby");
+        }
+      }
+    }, []);
+    React.useEffect(() => () => observer.current?.disconnect(), []);
+    const handleFocus = React.useCallback(
+      (event: Parameters<NonNullable<typeof onFocusProp>>[0]) => {
+        onFocusProp?.(event);
+        const group = event.currentTarget;
+        const from = event.relatedTarget as Node | null;
+        if (!(from && group.contains(from))) {
+          movedByKey.current = false;
+          const view = group.ownerDocument.defaultView;
+          if (!observer.current && view && "MutationObserver" in view) {
+            observer.current = new view.MutationObserver(syncDescription);
+            observer.current.observe(group, { attributeFilter: ["aria-describedby"] });
+          }
+        }
+        syncDescription();
+        setTimeout(syncDescription, 0);
+      },
+      [onFocusProp, syncDescription],
+    );
+    // Leaving the group clears it, so only the slot that has focus is ever described.
+    const handleBlur = React.useCallback(
+      (event: Parameters<NonNullable<typeof onBlurProp>>[0]) => {
+        onBlurProp?.(event);
+        const to = event.relatedTarget as Node | null;
+        if (to && event.currentTarget.contains(to)) return;
+        observer.current?.disconnect();
+        observer.current = null;
+        syncDescription();
+      },
+      [onBlurProp, syncDescription],
+    );
+    const handleKeyDown = React.useCallback(
+      (event: Parameters<NonNullable<typeof onKeyDownProp>>[0]) => {
+        onKeyDownProp?.(event);
+        // Capture phase: runs before the slot's own handler moves focus. Tab leaves the
+        // group, so it isn't a move between slots.
+        if (event.key !== "Tab") movedByKey.current = true;
+      },
+      [onKeyDownProp],
+    );
+
     return (
       <OTPFieldContext.Provider value={ctx}>
         <BaseOTPField.Root
@@ -224,6 +292,9 @@ const Root = React.forwardRef<HTMLDivElement, OTPFieldRootProps>(
             className,
           )}
           {...props}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          onKeyDownCapture={handleKeyDown}
         >
           {content}
         </BaseOTPField.Root>
