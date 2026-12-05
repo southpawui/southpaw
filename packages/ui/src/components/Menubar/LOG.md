@@ -1,5 +1,12 @@
 # Menubar — Change Log
 
+## 2026-12-05 — Flaky arrow-key tests: suite-wide timeouts (GEO-977)
+
+"Right from an open menu opens the next one…" and "skips a disabled menu when moving between open menus" sometimes failed at about 1s in full-suite runs. Both already wait on the real condition (`findByTestId`, then `waitFor` on `data-highlighted`). There's no logic race: under load, the condition took longer than Testing Library's 1s default.
+
+- **Fix (George, 2a):** suite-wide, not per test. `asyncUtilTimeout` is now 3s (`vitest.setup.ts`) and `testTimeout` 15s (`vitest.config.ts`). The waits still end as soon as the condition is met.
+- **Not changed:** these test files and the component. Vitest workers aren't capped (George: no worker cap).
+
 ## 2026-12-01 — `render={<Button className={fn} />}` keeps the function (GEO-958)
 
 - Menubar.Trigger is Menu.Trigger with menubar classes, so the Menu.Trigger fix covers it (see Menu/LOG.md). Its own case in lib/keep-render-class-name.test.tsx fails on the previous code.
