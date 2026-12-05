@@ -99,7 +99,7 @@ jobs:
         run: npx wait-on http://127.0.0.1:6006 --timeout 60000
       - name: Verify enhanced components
         run: |
-          for component in button field input textarea select checkbox radio; do
+          for component in button field input textarea select checkbox radiogroup; do
             echo "--- Verifying $component ---"
             pnpm verify "$component" || exit 1
           done
