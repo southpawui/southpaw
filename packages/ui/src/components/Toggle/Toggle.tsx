@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useFieldOrphanLabelledBy } from "../../lib/field-label";
 import { Toggle as BaseToggle } from "@base-ui/react/toggle";
 import { CheckIcon } from "@phosphor-icons/react";
 import { Spinner } from "../Spinner/Spinner";
@@ -255,6 +256,13 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
 
     const inverse = color === "inverse" ? "inverse" : "light";
 
+    // GEO-994: a lone Toggle in a Field takes the Field label next to its own text. Inside a
+    // ToggleGroup the group owns the label.
+    const orphanLabelled = useFieldOrphanLabelledBy(props.id, props["aria-labelledby"]);
+    const labelled = toggleGroup
+      ? { id: props.id, "aria-labelledby": props["aria-labelledby"] }
+      : orphanLabelled;
+
     return (
       <>
         <BaseToggle
@@ -318,6 +326,8 @@ export const Toggle = React.forwardRef<HTMLButtonElement, ToggleProps>(
             className,
           )}
           {...props}
+          id={labelled.id}
+          aria-labelledby={labelled["aria-labelledby"]}
         >
           {isIconOnly ? (
             (iconNode ?? textContent)
