@@ -83,6 +83,39 @@ function dropFocusGuards<T extends AxeRuleResult>(results: T[]): T[] {
     .filter((r) => r.id !== "aria-hidden-focus" || r.nodes.length > 0);
 }
 
+type Page = Awaited<ReturnType<Awaited<ReturnType<typeof chromium.launch>>["newPage"]>>;
+
+const errorMessage = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error)).split("\n")[0];
+
+// Wait for the story to render instead of a fixed delay. A cold Storybook (CI) can still be
+// compiling, or Vite can reload the page after optimising a newly found dependency.
+async function openStory(page: Page, story: string) {
+  await page.goto(`${STORYBOOK_URL}/iframe.html?id=${story}&viewMode=story`);
+  await page.waitForSelector("#storybook-root > *", { timeout: 30000 }).catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(500);
+}
+
+// Retry once: an audit can throw if Vite reloads the page mid-run ("Execution context was
+// destroyed"). A real violation is a result, not an exception, so a retry can't hide one.
+async function auditStory(page: Page, story: string) {
+  const run = () =>
+    new AxeBuilder({ page })
+      .include("#storybook-root")
+      .exclude("p[style*='color: red']") // Storybook error messages
+      .analyze();
+  try {
+    return await run();
+  } catch (error) {
+    console.log(
+      `  ↻  ${story} — audit threw (${errorMessage(error)}); reloading and retrying once`,
+    );
+    await openStory(page, story);
+    return await run();
+  }
+}
+
 async function main() {
   console.log(`\n🔍 Verifying component: ${component}\n`);
 
@@ -122,15 +155,11 @@ async function main() {
   // Step 3: Per-story checks (single navigation per story)
   console.log("\n━━━ Step 3: Per-story checks ━━━");
   for (const story of stories) {
-    await page.goto(`${STORYBOOK_URL}/iframe.html?id=${story}&viewMode=story`);
-    await page.waitForTimeout(2000);
+    await openStory(page, story);
 
     // 3a: A11y audit (violations + inconclusives)
     try {
-      const results = await new AxeBuilder({ page })
-        .include("#storybook-root")
-        .exclude("p[style*='color: red']") // Storybook error messages
-        .analyze();
+      const results = await auditStory(page, story);
       const violations = dropFocusGuards(
         results.violations.filter((v) => !IGNORE_RULES.includes(v.id)),
       );
@@ -150,8 +179,8 @@ async function main() {
       } else {
         pass(`${story} — a11y pass (${results.passes.length} passes)`);
       }
-    } catch {
-      fail(`${story} — a11y audit error`);
+    } catch (error) {
+      fail(`${story} — a11y audit error: ${errorMessage(error)}`);
     }
 
     // 3b: Duplicate ID check
