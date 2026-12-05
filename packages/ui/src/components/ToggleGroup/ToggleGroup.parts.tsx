@@ -6,6 +6,7 @@ import { Separator as BaseSeparator } from "@base-ui/react/separator";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
+import { useLabelableContext, useLabelableId } from "@base-ui/react/internals/labelable-provider";
 import { FormResetOwner, useFormResetKey } from "../../lib/use-form-reset";
 import { connectedClasses } from "../../lib/connected";
 import { ButtonGroupContext, type ButtonGroupContextValue } from "../ButtonGroup/context";
@@ -133,14 +134,28 @@ const Root = React.forwardRef<HTMLDivElement, ToggleGroupRootProps>(
       if (!details.isCanceled && valueProp === undefined) setUncontrolled(next);
     };
 
+    // GEO-994: the group is the Field's control and is named by `aria-labelledby`, so it
+    // registers a `null` control id (as Base UI's CheckboxGroup does): Field.Label then has no
+    // `for` and isn't a `<label>`. In a Field the group takes the Field label's id itself.
+    useLabelableId({ id: null });
+    const { labelId: fieldLabelId } = useLabelableContext();
     const ariaLabel = props["aria-label"];
-    const ariaLabelledBy = props["aria-labelledby"];
+    const ariaLabelledBy = props["aria-labelledby"] ?? (ariaLabel ? undefined : fieldLabelId);
     React.useEffect(() => {
-      if (ariaLabel || ariaLabelledBy || !isDev()) return;
-      console.warn(
-        "[Southpaw] ToggleGroup: give the group an aria-label or aria-labelledby so screen " +
-          "readers announce what the options are for.",
-      );
+      if (!isDev()) return;
+      // After the commit: a Field.Label registers its id in a layout effect, so the first
+      // render can't know it yet. Read what actually landed on the element.
+      const timer = setTimeout(() => {
+        const root = rootRef.current;
+        if (!root || root.hasAttribute("aria-label") || root.hasAttribute("aria-labelledby")) {
+          return;
+        }
+        console.warn(
+          "[Southpaw] ToggleGroup: give the group an aria-label or aria-labelledby so screen " +
+            "readers announce what the options are for.",
+        );
+      }, 0);
+      return () => clearTimeout(timer);
     }, [ariaLabel, ariaLabelledBy]);
 
     // GEO-979: with a `name` the group is a form control, so a form reset puts it back to
@@ -249,10 +264,13 @@ const Root = React.forwardRef<HTMLDivElement, ToggleGroupRootProps>(
         orientation={orientation}
         disabled={disabled}
         {...props}
+        aria-labelledby={ariaLabelledBy}
         className={mergeClassName(
           cn(
             "relative max-w-full",
             grow ? "flex w-full" : "inline-flex",
+            // Rendered as a Fieldset (GEO-994): the legend takes its own line above the items
+            "has-[>[data-slot=fieldset-legend]]:flex-wrap [&>[data-slot=fieldset-legend]]:mb-2 [&>[data-slot=fieldset-legend]]:basis-full",
             // Toggles fit their content on their own; inside the group its layout decides.
             // Icon-only items keep their square.
             "[&>[data-slot=toggle]:not([data-icon-only])]:w-auto",

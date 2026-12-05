@@ -1,5 +1,12 @@
 # ToggleGroup — Change Log
 
+## 2026-12-05 — Named by its Field label; registers as a group (GEO-994)
+
+- **Change:** in a Field, ToggleGroup.Root takes `aria-labelledby` from the Field.Label itself. The stories' manual `id` / `aria-labelledby` workaround is gone (In a Field; Form › Reset). It registers a `null` control id, so the label has no dangling `for`. Clicking the label focuses the pressed toggle, else the first enabled one.
+- **Dev warning:** "give the group an aria-label or aria-labelledby" now checks the rendered element after the commit, because the Field label registers its id in a layout effect. Its test waits for it.
+- **Rendered as a Fieldset** (`render={<ToggleGroup.Root />}`): the legend takes its own line above the items (`flex-wrap` when it has a legend child, with an 8px gap). Without this, the legend sat inline and touched "Left".
+- **Story:** "Field label or Fieldset legend".
+
 ## 2026-12-02 — The hidden required input is 16px on touch (GEO-992)
 
 - With `required`, form validation focuses a visually hidden text input for a moment before focus moves to the group. iPhone Safari zooms the page into a focused field under 16px, so that input gets `pointer-coarse:text-base` (George: "toggle yes"). Research: `packages/ui/RESEARCH-ios-focus-zoom.md`.

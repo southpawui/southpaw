@@ -1,5 +1,9 @@
 # Form — Change Log
 
+## 2026-12-05 — Reset story: ToggleGroup named by its Field label (GEO-994)
+
+- Dropped the manual `id="reset-align-label"` / `aria-labelledby` on the Alignment ToggleGroup. It now takes the Field label itself. See Field/LOG.md.
+
 ## 2026-11-28 — `size` on Form.Root (GEO-954)
 
 - **`size` sm/md/lg** on Form.Root is the default for every control inside (Ant `Form size`, Spectrum `<Form size>`). A nearer sized container (Field.Root or ButtonGroup) overrides it, and the control's own `size` overrides everything (precedence a: the nearest wins).

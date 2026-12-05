@@ -1,5 +1,9 @@
 # Button — Change Log
 
+## 2026-12-05 — A lone Button in a Field is named by the Field label (GEO-994)
+
+- When nothing in its Field is labelable, a Button takes `aria-labelledby="<field label> <itself>"` ("Avatar Upload"), and the label has no dangling `for`. Buttons next to a labelable control, such as an Input's clear or show-password buttons, are unchanged. A consumer's `aria-labelledby` wins. See Field/LOG.md (decision 4a).
+
 ## 2026-11-29 — Takes a container's size (GEO-989)
 
 - **Change:** the size order is now the prop, then the ButtonGroup, then the nearest sized Form.Root, Field.Root or SizeProvider (read from `ControlSizeContext`), then md. Ant, Spectrum S2 and Carbon size Buttons from the Form; MUI and Mantine don't.

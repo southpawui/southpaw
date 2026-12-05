@@ -45,6 +45,7 @@ import {
 } from "./combobox-shared";
 import { ControlSizeContext, type ControlSize } from "../../lib/control-size";
 import { FieldWarningContext } from "../../lib/field-warning";
+import { useLabelableId } from "@base-ui/react/internals/labelable-provider";
 
 export type {
   ComboboxContentProps,
@@ -708,7 +709,21 @@ const ComboboxRow = BaseCombobox.Row;
 const ComboboxPortal = BaseCombobox.Portal;
 const ComboboxPositioner = BaseCombobox.Positioner;
 const ComboboxPopup = BaseCombobox.Popup;
-const ComboboxTrigger = BaseCombobox.Trigger;
+/**
+ * The trigger as the field's control (a select panel: `<Field.Root>` with `<Combobox.Trigger>`
+ * inside the Root). GEO-994: it registers its id with the Field, so the Field.Label's `for`
+ * points at it and clicking the label focuses it. Base UI's Root registers outside our Field.
+ */
+const ComboboxTrigger = React.forwardRef<
+  HTMLButtonElement,
+  React.ComponentProps<typeof BaseCombobox.Trigger>
+>((props, ref) => {
+  const id = useLabelableId({ id: props.id });
+  // A consumer id first: Base UI's Trigger also registers the id it's given (once the input is
+  // in the popup), and handing it ours would pin both registrations to the Field's default id
+  return <BaseCombobox.Trigger ref={ref} {...props} id={props.id ?? id} />;
+});
+ComboboxTrigger.displayName = "Combobox.Trigger";
 const ComboboxValue = BaseCombobox.Value;
 const ComboboxEmpty = BaseCombobox.Empty;
 const ComboboxStatus = BaseCombobox.Status;

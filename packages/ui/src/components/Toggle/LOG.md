@@ -1,5 +1,9 @@
 # Toggle — Change Log
 
+## 2026-12-05 — A lone Toggle in a Field is named by the Field label (GEO-994)
+
+- When nothing in its Field is labelable, a Toggle takes `aria-labelledby="<field label> <itself>"`, so its name is "Text style Bold", and the label has no dangling `for`. Inside a ToggleGroup the group owns the label instead. A consumer's `aria-labelledby` wins. See Field/LOG.md (decision 4a).
+
 ## 2026-11-29 — Takes a container's size (GEO-989)
 
 - **Change:** the size order is now the prop, then the ButtonGroup or ToggleGroup, then the nearest sized Form.Root, Field.Root or SizeProvider, then md. The icon-only square follows the same order.

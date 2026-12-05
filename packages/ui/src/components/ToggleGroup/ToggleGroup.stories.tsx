@@ -18,6 +18,7 @@ import { Toggle } from "../Toggle/Toggle";
 import { Badge } from "../Badge/Badge";
 import { Button } from "../Button/Button";
 import { Field } from "../Field/Field";
+import { Fieldset } from "../Fieldset/Fieldset";
 
 const meta: Meta = {
   title: "Components/ToggleGroup",
@@ -232,6 +233,50 @@ export const Form: Story = {
 };
 
 /* ============================================================
+ * FIELD LABEL OR FIELDSET LEGEND (GEO-994)
+ * ============================================================ */
+
+export const FieldOrFieldset: Story = {
+  name: "Field label or Fieldset legend",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Two ways to label a group. **`Field.Label`** suits a group that is one question among other fields in a form: it renders a plain element, not a `<label>`, names the group through `aria-labelledby`, and clicking it focuses the selected option or the first one (GEO-994). **`Fieldset.Legend`** suits a question that a page or a section asks, or a group that needs its own border, description or error (GOV.UK, Base UI's forms handbook). Render the group as the fieldset (`render={<ToggleGroup.Root />}`), so it's named once, not twice. Both give screen readers the same name.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-8 sm:max-w-md">
+      <section aria-label="With Field.Label">
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
+          Field.Label
+        </p>
+        <Field.Root>
+          <Field.Label>Text alignment</Field.Label>
+          <ToggleGroup.Root defaultValue={["left"]}>
+            <Toggle value="left" label="Left" />
+            <Toggle value="center" label="Centre" />
+            <Toggle value="right" label="Right" />
+          </ToggleGroup.Root>
+        </Field.Root>
+      </section>
+      <section aria-label="With Fieldset.Legend">
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
+          Fieldset.Legend
+        </p>
+        <Fieldset.Root render={<ToggleGroup.Root defaultValue={["left"]} />}>
+          <Fieldset.Legend>Text alignment</Fieldset.Legend>
+          <Toggle value="left" label="Left" />
+          <Toggle value="center" label="Centre" />
+          <Toggle value="right" label="Right" />
+        </Fieldset.Root>
+      </section>
+    </div>
+  ),
+};
+
+/* ============================================================
  * In a Field — required + invalid + error (GOV.UK: say what to do)
  * ============================================================ */
 
@@ -239,9 +284,8 @@ export const InField: Story = {
   render: () => (
     <div className={WRAP}>
       <Field.Root invalid>
-        <Field.Label id="tg-size-label">Size</Field.Label>
+        <Field.Label>Size</Field.Label>
         <ToggleGroup.Root
-          aria-labelledby="tg-size-label"
           invalid
           required
           name="size"

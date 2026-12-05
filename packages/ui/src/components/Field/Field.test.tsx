@@ -1,5 +1,14 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { Field } from "./Field";
+import { RadioGroup } from "../RadioGroup/RadioGroup";
+import { ToggleGroup } from "../ToggleGroup/ToggleGroup";
+import { Toggle } from "../Toggle/Toggle";
+import { CheckboxGroup } from "../CheckboxGroup/CheckboxGroup";
+import { Checkbox } from "../Checkbox/Checkbox";
+import { Combobox } from "../Combobox/Combobox";
+import { Autocomplete } from "../Autocomplete/Autocomplete";
+import { Button } from "../Button/Button";
 import { Fieldset } from "../Fieldset/Fieldset";
 import { Input } from "../Input/Input";
 
@@ -431,5 +440,260 @@ describe("Field.Warning", () => {
     expect(error).toBeInTheDocument();
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(document.querySelector("[data-slot='field']")).toHaveAttribute("data-warning");
+  });
+});
+
+/* ============================================================
+ * GEO-994: what Field.Label renders for its control
+ * ============================================================ */
+describe("Field.Label and its control (GEO-994)", () => {
+  const label = (text: string) => screen.getByText(text).closest("[data-slot=field-label]")!;
+  const danglingFor = () =>
+    Array.from(document.querySelectorAll("label[for]")).filter(
+      (l) => !document.getElementById(l.getAttribute("for")!),
+    );
+
+  it("RadioGroup: the label isn't a <label for>, names the group, and a click focuses the checked radio", async () => {
+    const user = userEvent.setup();
+    render(
+      <Field.Root>
+        <Field.Label>Plan</Field.Label>
+        <RadioGroup.Root defaultValue="pro">
+          <Field.Item>
+            <RadioGroup.Item value="free" aria-label="Free" />
+          </Field.Item>
+          <Field.Item>
+            <RadioGroup.Item value="pro" aria-label="Pro" />
+          </Field.Item>
+        </RadioGroup.Root>
+      </Field.Root>,
+    );
+    const el = label("Plan");
+    expect(el.tagName).toBe("DIV");
+    expect(el).not.toHaveAttribute("for");
+    expect(screen.getByRole("radiogroup", { name: "Plan" })).toBeInTheDocument();
+    expect(danglingFor()).toEqual([]);
+    await user.click(el);
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Pro" }));
+  });
+
+  it("ToggleGroup: named by the Field label with no aria-labelledby of its own; a click focuses the pressed toggle", async () => {
+    const user = userEvent.setup();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    render(
+      <Field.Root>
+        <Field.Label>Alignment</Field.Label>
+        <ToggleGroup.Root defaultValue={["center"]}>
+          <Toggle value="left" label="Left" />
+          <Toggle value="center" label="Centre" />
+        </ToggleGroup.Root>
+      </Field.Root>,
+    );
+    const el = label("Alignment");
+    expect(el.tagName).toBe("DIV");
+    expect(screen.getByRole("group", { name: "Alignment" })).toHaveAttribute(
+      "data-slot",
+      "toggle-group",
+    );
+    expect(danglingFor()).toEqual([]);
+    // The toggles inside are named by their own text, not the Field label
+    expect(screen.getByRole("button", { name: "Left" })).not.toHaveAttribute("aria-labelledby");
+    await user.click(el);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Centre" }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(warn.mock.calls.some((c) => String(c[0]).includes("ToggleGroup"))).toBe(false);
+    warn.mockRestore();
+  });
+
+  it("CheckboxGroup: no <label for>, names the group; a click with nothing checked focuses the first enabled box", async () => {
+    const user = userEvent.setup();
+    render(
+      <Field.Root>
+        <Field.Label>Toppings</Field.Label>
+        <CheckboxGroup.Root>
+          <Field.Item>
+            <Checkbox.Root value="ham" aria-label="Ham" disabled />
+          </Field.Item>
+          <Field.Item>
+            <Checkbox.Root value="olive" aria-label="Olive" />
+          </Field.Item>
+        </CheckboxGroup.Root>
+      </Field.Root>,
+    );
+    const el = label("Toppings");
+    expect(el.tagName).toBe("DIV");
+    expect(screen.getByRole("group", { name: "Toppings" })).toBeInTheDocument();
+    expect(danglingFor()).toEqual([]);
+    await user.click(el);
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Olive" }));
+  });
+
+  it("Combobox (Field inside the Root): the label points at the input, and a click focuses it", async () => {
+    const user = userEvent.setup();
+    render(
+      <Combobox.Root items={["Apple", "Pear"]}>
+        <Field.Root>
+          <Field.Label>Fruit</Field.Label>
+          <Combobox.Input />
+        </Field.Root>
+        <Combobox.Content />
+      </Combobox.Root>,
+    );
+    const input = screen.getByRole("combobox", { name: "Fruit" });
+    expect(label("Fruit").tagName).toBe("LABEL");
+    expect(label("Fruit")).toHaveAttribute("for", input.id);
+    await user.click(label("Fruit"));
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("Autocomplete: the label points at the input", () => {
+    render(
+      <Autocomplete.Root items={["react", "redux"]}>
+        <Field.Root>
+          <Field.Label>Tag</Field.Label>
+          <Autocomplete.Input />
+        </Field.Root>
+        <Autocomplete.Content />
+      </Autocomplete.Root>,
+    );
+    expect(label("Tag")).toHaveAttribute("for", screen.getByRole("combobox", { name: "Tag" }).id);
+  });
+
+  it("Combobox.Trigger as the field's control (select panel): the label points at the trigger", () => {
+    render(
+      <Combobox.Root items={["Go", "Rust"]} multiple>
+        <Field.Root>
+          <Field.Label>Languages</Field.Label>
+          <Combobox.Trigger>Choose</Combobox.Trigger>
+        </Field.Root>
+        <Combobox.Content />
+      </Combobox.Root>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Languages" });
+    expect(label("Languages")).toHaveAttribute("for", trigger.id);
+  });
+
+  it("Combobox.Trigger keeps a consumer id, and the label points at it", () => {
+    render(
+      <Combobox.Root items={["Go", "Rust"]} multiple>
+        <Field.Root>
+          <Field.Label>Languages</Field.Label>
+          <Combobox.Trigger id="langs">Choose</Combobox.Trigger>
+        </Field.Root>
+        <Combobox.Content />
+      </Combobox.Root>,
+    );
+    expect(label("Languages")).toHaveAttribute("for", "langs");
+    expect(screen.getByRole("combobox", { name: "Languages" }).id).toBe("langs");
+  });
+
+  it("a lone Toggle: no `for`; its name is the Field label then its own text", async () => {
+    const user = userEvent.setup();
+    render(
+      <Field.Root>
+        <Field.Label>Text style</Field.Label>
+        <Toggle label="Bold" />
+      </Field.Root>,
+    );
+    const el = label("Text style");
+    expect(el.tagName).toBe("DIV");
+    const toggle = screen.getByRole("button", { name: "Text style Bold" });
+    expect(toggle.getAttribute("aria-labelledby")).toBe(`${el.id} ${toggle.id}`);
+    expect(danglingFor()).toEqual([]);
+    await user.click(el);
+    expect(document.activeElement).toBe(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("a lone Button: named by the Field label then its own text; a consumer's aria-labelledby wins", () => {
+    render(
+      <>
+        <Field.Root>
+          <Field.Label>Avatar</Field.Label>
+          <Button>Upload</Button>
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>Ignored</Field.Label>
+          <span id="own">Own name</span>
+          <Button aria-labelledby="own">Upload</Button>
+        </Field.Root>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Avatar Upload" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Own name" })).toBeInTheDocument();
+  });
+
+  it("an Input keeps a native <label for>, and a Button inside its Field isn't renamed", () => {
+    render(
+      <Field.Root>
+        <Field.Label>Email</Field.Label>
+        <Input />
+        <Button>Check</Button>
+      </Field.Root>,
+    );
+    const input = screen.getByRole("textbox", { name: "Email" });
+    expect(label("Email").tagName).toBe("LABEL");
+    expect(label("Email")).toHaveAttribute("for", input.id);
+    expect(screen.getByRole("button", { name: "Check" })).not.toHaveAttribute("aria-labelledby");
+  });
+
+  it("the label follows its control when the control changes after mount", () => {
+    function Swap({ input }: { input: boolean }) {
+      return (
+        <Field.Root>
+          <Field.Label>Contact</Field.Label>
+          {input ? <Input /> : <Toggle label="Bold" />}
+        </Field.Root>
+      );
+    }
+    const { rerender } = render(<Swap input={false} />);
+    expect(label("Contact").tagName).toBe("DIV");
+    expect(screen.getByRole("button", { name: "Contact Bold" })).toBeInTheDocument();
+    rerender(<Swap input />);
+    const input = screen.getByRole("textbox", { name: "Contact" });
+    expect(label("Contact").tagName).toBe("LABEL");
+    expect(label("Contact")).toHaveAttribute("for", input.id);
+  });
+
+  it("Combobox full screen: the button in the field takes the label's `for`, and the id isn't duplicated", () => {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      render(
+        <Combobox.Root items={["Apple", "Pear"]} fullScreenOnMobile>
+          <Field.Root>
+            <Field.Label>Fruit</Field.Label>
+            <Combobox.Input id="fruit" />
+          </Field.Root>
+          <Combobox.Content />
+        </Combobox.Root>,
+      );
+      const button = screen.getByRole("combobox", { name: "Fruit" });
+      expect(button.tagName).toBe("BUTTON");
+      expect([button.id, label("Fruit").getAttribute("for")]).toEqual(["fruit", "fruit"]);
+      expect(label("Fruit")).toHaveAttribute("for", "fruit");
+      expect(document.querySelectorAll("#fruit")).toHaveLength(1);
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it("a consumer's nativeLabel (or render) decides for itself", () => {
+    render(
+      <Field.Root>
+        <Field.Label nativeLabel>Plan</Field.Label>
+        <RadioGroup.Root>
+          <Field.Item>
+            <RadioGroup.Item value="a" aria-label="A" />
+          </Field.Item>
+        </RadioGroup.Root>
+      </Field.Root>,
+    );
+    expect(label("Plan").tagName).toBe("LABEL");
   });
 });

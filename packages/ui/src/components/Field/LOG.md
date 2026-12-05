@@ -1,5 +1,27 @@
 # Field — Change Log
 
+## 2026-12-05 — Field.Label fits its control: `<label for>`, group label, or lone control (GEO-994)
+
+Before: Field.Label always rendered `<label for>`. For a RadioGroup or ToggleGroup, `for` pointed at an id no element had. Combobox and Autocomplete pointed at a stale id, so clicking the label didn't focus the input. A lone Toggle or Button wasn't named by the label at all. A Chromium probe of all 544 component stories found this in 45. axe has no rule for it, which is why `pnpm a11y` missed it. Research: RESEARCH.md › "Labels on group controls and comboboxes". George: "994 a a a a a a".
+
+- **Groups (1a).** RadioGroup, ToggleGroup and CheckboxGroup register a `null` control id with Base UI's labelable provider. Base UI's CheckboxGroup already did this. Field.Label then renders a `<div>` (`nativeLabel={false}`) with no `for`, and the group is named through `aria-labelledby` (Mantine, React Aria; APG radio group and toolbar). `data-label-for="group"` marks it.
+- **Clicking a group label (2a)** focuses the group's current tab stop: the checked or pressed item, else the roving tab stop, else the first enabled item (Chakra/Zag), with a focus ring. `lib/field-label.ts` › `focusLabelledControl`.
+- **Combobox and Autocomplete (3a).** The input, the full-screen button and `Combobox.Trigger` register their id with the Field. The label's `for` now matches, and clicking it focuses the control. See Combobox/LOG.md.
+- **A lone Toggle or Button (4a).** If nothing in the Field is labelable, the label is a `<div>` (`data-label-for="orphan"`) and publishes its id through a Field context. The Toggle or Button takes `aria-labelledby="<label> <itself>"`, so the name is "Text style Bold". A consumer's `aria-labelledby` wins. Buttons next to a labelable control (an Input's buttons) are untouched.
+- **How it decides.** A layout effect checks the control after every commit: `null` → group; the id is on a labelable element → native; otherwise → orphan. An unchanged mode doesn't re-render. A consumer's `render` or `nativeLabel` decides for itself.
+- **Guard (5a).** `pnpm verify` now fails on any `<label for>` that doesn't point at a labelable element (`e2e/verify.ts`, step 3c2). Its accessible-name check also now handles an `aria-labelledby` list.
+- **Docs (6a).** A "Field label or Fieldset legend" story in RadioGroup, CheckboxGroup and ToggleGroup, with a note on when to use which. Field.Label stays supported for groups.
+- **Tests:** 10 (13 after sign-off) in Field.test.tsx ("Field.Label and its control (GEO-994)"), covering RadioGroup, ToggleGroup, CheckboxGroup, Combobox, Autocomplete, the select-panel trigger, a lone Toggle, a lone Button, an Input that's unchanged, and a consumer's `render`. Without the change, 8 fail; the other 2 guard against regressions.
+- **Sign-off /improve (fixed):**
+  - A consumer `id` on a full-screen Combobox was lost (see Combobox/LOG.md).
+  - Fieldset.Legend's `basis-full` moved onto ToggleGroup's selector, because it applied in column flex containers too.
+  - New tests: the label switches mode when its control changes after mount (Toggle to Input); a full-screen Combobox (one id, and the label points at it); `Combobox.Trigger` with a consumer id. That makes 13 tests in the block.
+- **Measured after** (Chromium, all 547 stories): 0 dangling `for`, and every non-`<label>` Field.Label names something.
+- **Considered and rejected:**
+  - Keeping a `<label>` with no `for` for groups (1b): Chrome DevTools reports "label with neither for nor a nested input".
+  - Doing nothing on click (2b): Chakra focuses the group, so it's in scope.
+  - Letting a lone Button register as the label's control (4b): the label would replace the button's own text in its name, and clicking it would press the button.
+
 ## 2026-12-03 — Sign-off (GEO-955)
 
 George signed off ("sign off 955"). The coordinator checked it in Chromium:

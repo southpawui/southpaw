@@ -15,6 +15,7 @@
  *      - A11y audit (axe-core, violations + inconclusives)
  *      - Duplicate ID check
  *      - Accessible name check (all interactive elements)
+ *      - Label check: every <label for> points at a labelable element (GEO-994; axe has no rule)
  *      - DOM redundancy check (redundant wrapper divs)
  *   3. Screenshots of all stories (saved for user review)
  */
@@ -228,11 +229,13 @@ async function main() {
         }
 
         if (ariaLabelledby) {
-          const referenced = document.getElementById(ariaLabelledby);
-          if (!referenced) {
-            issues.push(
-              `${role} aria-labelledby="${ariaLabelledby}" references non-existent element`,
-            );
+          // A list of ids (GEO-994: "<field label> <itself>"), so check each one
+          for (const id of ariaLabelledby.split(/\s+/).filter(Boolean)) {
+            if (!document.getElementById(id)) {
+              issues.push(
+                `${role} aria-labelledby="${ariaLabelledby}" references missing id "${id}"`,
+              );
+            }
           }
         }
       });
@@ -243,6 +246,33 @@ async function main() {
       missing.forEach((m) => fail(`${story} — ${m}`));
     } else {
       pass(`${story} — all interactive elements have accessible names`);
+    }
+
+    // 3c2: Label check (GEO-994). A <label for> must point at a labelable element (HTML spec;
+    // Chrome DevTools and the Nu checker report it, axe doesn't). Group controls use a
+    // non-<label> named through aria-labelledby instead.
+    const badLabels = await page.evaluate(() => {
+      const labelable =
+        "button, input:not([type=hidden]), meter, output, progress, select, textarea";
+      const issues: string[] = [];
+      document.querySelectorAll("label[for]").forEach((label) => {
+        const id = label.getAttribute("for")!;
+        const target = document.getElementById(id);
+        const text = (label.textContent ?? "").trim().slice(0, 40);
+        if (!target) issues.push(`label "${text}" has for="${id}", but no element has that id`);
+        else if (!target.matches(labelable)) {
+          issues.push(
+            `label "${text}" points at a <${target.tagName.toLowerCase()}>, which isn't labelable`,
+          );
+        }
+      });
+      return issues;
+    });
+
+    if (badLabels.length > 0) {
+      badLabels.forEach((m) => fail(`${story} — ${m}`));
+    } else {
+      pass(`${story} — every label for points at a labelable element`);
     }
 
     // 3d: DOM redundancy check

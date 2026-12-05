@@ -1,5 +1,13 @@
 # Combobox — Change Log
 
+## 2026-12-05 — The Field label points at the input (GEO-994)
+
+- **Bug:** our pattern puts `Field.Root` inside `Combobox.Root`. Base UI's Root registers its id with the provider _outside_ the Field, so the Field.Label's `for` pointed at an id nothing had, and clicking the label didn't focus the input. The name was still right, through `aria-labelledby`.
+- **Fix:** the Input registers its id with the Field (`useLabelableId`) and renders it. So do the full-screen button (in place of the inline input) and the public `Combobox.Trigger`, which is now a thin wrapper and is the control in a select panel. The sheet's input drops a consumer `id`, so it isn't duplicated.
+- **Shared with Autocomplete** (same `createInput`).
+- **Sign-off /improve:** a consumer `id` was lost in full screen. Base UI's Trigger also registers the id it's given, so handing it our generated id pinned both registrations to the Field's default id. Now the consumer's id goes first, both on the full-screen button and on `Combobox.Trigger`. Tests: full screen with `id="fruit"` (one element has the id, and the label points at it), and `Combobox.Trigger id="langs"`.
+- **Measured:** clicking the label focuses the input (Combobox, Autocomplete). On a select panel, clicking it presses the trigger, which opens the panel, as a native label on a button does and as Select already did.
+
 ## 2026-12-02 — Warning state from the Field (GEO-955)
 
 George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.

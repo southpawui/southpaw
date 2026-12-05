@@ -525,12 +525,8 @@ export const Reset: Story = {
         </Slider.Root>
         <Toggle name="compact" label="Compact layout" />
         <Field.Root>
-          <Field.Label id="reset-align-label">Alignment</Field.Label>
-          <ToggleGroup.Root
-            aria-labelledby="reset-align-label"
-            name="align"
-            defaultValue={["left"]}
-          >
+          <Field.Label>Alignment</Field.Label>
+          <ToggleGroup.Root name="align" defaultValue={["left"]}>
             <Toggle value="left" label="Left" />
             <Toggle value="center" label="Centre" />
             <Toggle value="right" label="Right" />

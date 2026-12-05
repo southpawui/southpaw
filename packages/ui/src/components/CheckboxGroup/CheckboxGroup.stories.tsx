@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { CheckboxGroup } from "./CheckboxGroup";
 import { Checkbox } from "../Checkbox/Checkbox";
 import { Field } from "../Field/Field";
+import { Fieldset } from "../Fieldset/Fieldset";
 
 const meta: Meta = {
   title: "Components/CheckboxGroup",
@@ -54,6 +55,50 @@ export const Default: Story = {
           />
         </CheckboxGroup.Root>
       </Field.Root>
+    </div>
+  ),
+};
+
+/* ============================================================
+ * FIELD LABEL OR FIELDSET LEGEND (GEO-994)
+ * ============================================================ */
+
+export const FieldOrFieldset: Story = {
+  name: "Field label or Fieldset legend",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Two ways to label a group. **`Field.Label`** suits a group that is one question among other fields in a form: it renders a plain element, not a `<label>`, names the group through `aria-labelledby`, and clicking it focuses the selected option or the first one (GEO-994). **`Fieldset.Legend`** suits a question that a page or a section asks, or a group that needs its own border, description or error (GOV.UK, Base UI's forms handbook). Render the group as the fieldset (`render={<CheckboxGroup.Root />}`), so it's named once, not twice. Both give screen readers the same name.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-8 sm:max-w-md">
+      <section aria-label="With Field.Label">
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
+          Field.Label
+        </p>
+        <Field.Root>
+          <Field.Label>Toppings</Field.Label>
+          <CheckboxGroup.Root defaultValue={["cheese"]}>
+            <CheckboxOption name="cheese" value="cheese" label="Extra cheese" />
+            <CheckboxOption name="olives" value="olives" label="Olives" />
+          </CheckboxGroup.Root>
+        </Field.Root>
+      </section>
+      <section aria-label="With Fieldset.Legend">
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
+          Fieldset.Legend
+        </p>
+        <Field.Root>
+          <Fieldset.Root render={<CheckboxGroup.Root defaultValue={["cheese"]} />}>
+            <Fieldset.Legend>Which toppings would you like?</Fieldset.Legend>
+            <CheckboxOption name="cheese" value="cheese" label="Extra cheese" />
+            <CheckboxOption name="olives" value="olives" label="Olives" />
+          </Fieldset.Root>
+        </Field.Root>
+      </section>
     </div>
   ),
 };

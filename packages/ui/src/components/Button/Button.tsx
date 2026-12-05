@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useFieldOrphanLabelledBy } from "../../lib/field-label";
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Spinner } from "../Spinner/Spinner";
 import { cn } from "../../lib/cn";
@@ -129,6 +130,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // For icon-only buttons, use srOnly or label for accessibility
     const ariaLabel = srOnly ?? (isIconOnly && typeof label === "string" ? label : undefined);
 
+    // GEO-994: the only control in a Field takes the Field label next to its own text
+    const labelled = useFieldOrphanLabelledBy(props.id, props["aria-labelledby"]);
+
     return (
       <BaseButton
         ref={ref}
@@ -201,6 +205,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           className,
         )}
         {...props}
+        id={labelled.id}
+        aria-labelledby={labelled["aria-labelledby"]}
       >
         {isIconOnly ? (
           <span data-slot="button-icon" className={iconSlotClasses}>
