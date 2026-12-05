@@ -1,5 +1,36 @@
 # Form — Change Log
 
+## 2026-12-05 — Validation warnings that don't block submit (GEO-999)
+
+George: "999 a a a a a a a a". Research is in RESEARCH.md › "Validation warnings that don't block submit". Only Ant (`warningOnly`) and Redux Form (`warn`) have this. In Base UI 1.9, any message `validate` returns blocks submit, so warnings take their own path.
+
+- **`warnings` (2a):** warnings by field `name`, from a server or a form library. Shown at once. `null` means none.
+- **`warningSchema` (3a):** a second Standard Schema whose issues are warnings (Standard Schema has no severity). It's checked when a field is left, on changes while a warning shows, and on submit. A field's warning shows once that field has been left, and every field's shows after a submit. It runs on the same typed values `onFormSubmit` gets, read from Base UI's field registry, not FormData strings.
+- **Submit (5a):** warnings never stop it. `onFormSubmit(values, details)` gets `details.warnings`: each field's `warn`, `warningSchema` and `warnings`, merged by name. Base UI's details object is extended in place.
+- **Error summary (7a):** errors only. Warnings don't mark a field invalid, so the summary never sees them (GOV.UK, and every library researched).
+- **Reset:** clears schema warnings and which fields have been left.
+- **Recipes (8a):** React Hook Form computes warnings from `watch()` and passes them to `warnings`; TanStack does the same. No adapter.
+- **Recipes story:** code blocks now wrap instead of scrolling. The longer RHF warning line made the `<pre>` scroll sideways, and axe flagged that as serious (`scrollable-region-focusable`: a scrollable region must be keyboard-focusable).
+- **Story:** "Warnings": a field `warn` (email typo), server `warnings` (phone), `warningSchema` (more than 8 guests), and a submit that goes through and prints `details.warnings`.
+- **Tests:** 10 in `Form.warnings.test.tsx`. With the change reverted, 9 fail; the other one checks that GEO-955 still works.
+- **Measured in Chromium:**
+  - Nothing shows while typing. Each warning shows on blur.
+  - Fixing the value clears its warning at once.
+  - Each warning is in the control's accessible description ("Warning: …"), with `invalid: false`.
+  - The amber border is `rgb(180, 83, 9)`.
+  - The submit goes through with all three warnings.
+  - An invalid email blocks the submit and hides its warning. The summary lists the error only.
+  - No console errors.
+- **Sign-off /improve (fixed):**
+  - **Out-of-order schema checks:** an async `warningSchema` could resolve out of order and a stale (warned) result overwrote a newer clean one. Only the latest check applies now; reset and submit move the sequence on too.
+  - **Disabled fields:** a disabled field's `warn` result no longer goes into `details.warnings`. A disabled field isn't submitted.
+  - **Story:** the Warnings status line is cleared on a blocked submit (`onInvalid`), so it never shows the last successful booking as current. This was the coordinator's nit.
+  - **Tests:** 3 new, 13 in all. Each new one fails on the pre-sign-off code.
+- **Considered and rejected:**
+  - An Ant-style rules array with `warningOnly` (1b): a second rules API next to Base UI's `validate`.
+  - Running warnings when errors run (4b): with the default, a warning would first show at the submit it doesn't block.
+  - Listing warnings in the error summary (7b).
+
 ## 2026-12-05 — Reset story: ToggleGroup named by its Field label (GEO-994)
 
 - Dropped the manual `id="reset-align-label"` / `aria-labelledby` on the Alignment ToggleGroup. It now takes the Field label itself. See Field/LOG.md.

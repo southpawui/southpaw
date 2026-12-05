@@ -45,3 +45,33 @@ export const FormFieldContext = React.createContext<FormFieldDefaults | null>(nu
  * its built-in one as well. Returns the unregister function.
  */
 export const FormSummaryRegistryContext = React.createContext<(() => () => void) | null>(null);
+
+/* ============================================================
+ * Validation warnings (GEO-999)
+ * ============================================================ */
+
+/** What a Field's `warn` returns: a message, several, or nothing. */
+export type FieldWarnResult = string | string[] | null | undefined;
+
+/** Warnings by field name. Never block submit; shown by Field.Warning. `null` means none. */
+export type FormWarnings = Record<string, FieldWarnResult>;
+
+/** Normalises a warn result or a `warnings` entry to a list (empty strings dropped). */
+export function toMessages(value: FieldWarnResult): string[] {
+  if (value == null) return [];
+  return (Array.isArray(value) ? value : [value]).filter((m) => typeof m === "string" && m !== "");
+}
+
+export interface FormWarningsContextValue {
+  /** Warnings the Form holds by name: the `warnings` prop and `warningSchema` issues. */
+  byName: Record<string, string[]>;
+  /**
+   * A Field with `warn` registers its runner, so a submit can pass every field's warnings in
+   * `details.warnings`. Returns the unregister function.
+   */
+  register: (key: symbol, entry: { name: string | undefined; run: () => string[] }) => () => void;
+  /** A Field was left (blur) or changed while it shows a warning: re-check `warningSchema`. */
+  fieldEvent: (name: string | undefined, kind: "blur" | "change") => void;
+}
+
+export const FormWarningsContext = React.createContext<FormWarningsContextValue | null>(null);

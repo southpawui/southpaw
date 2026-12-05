@@ -4,6 +4,7 @@ import * as React from "react";
 import { useFormStatus } from "react-dom";
 import { Form as BaseForm } from "@base-ui/react/form";
 import { Fieldset as BaseFieldset } from "@base-ui/react/fieldset";
+import { useFormContext } from "@base-ui/react/internals/form-context";
 import { Button, type ButtonProps } from "../Button/Button";
 import { ErrorSummary } from "../ErrorSummary/ErrorSummary";
 // Client to client: the collector is internal to ErrorSummary, not on its server-safe entry
@@ -19,7 +20,11 @@ import { ControlSizeProvider, type ControlSize } from "../../lib/control-size";
 import {
   FormFieldContext,
   FormSummaryRegistryContext,
+  FormWarningsContext,
   defaultFormNecessityLabels,
+  toMessages,
+  type FormWarnings,
+  type FormWarningsContextValue,
   type FormFieldDefaults,
   type FormNecessity,
   type FormNecessityLabels,
@@ -108,6 +113,33 @@ function nameOf(error: ErrorSummaryError, form: HTMLFormElement): string | null 
 
 const firstMessage = (value: string | string[]) => (Array.isArray(value) ? value[0] : value);
 
+/**
+ * Base UI's submit details plus `warnings` by field name (GEO-999). The details object is
+ * extended in place when possible, so anything Base UI puts on it (or its prototype) stays.
+ */
+function withWarnings(details: unknown, warnings: Record<string, string[]>): unknown {
+  if (details && typeof details === "object" && Object.isExtensible(details)) {
+    return Object.assign(details, { warnings });
+  }
+  return { ...(details as object), warnings };
+}
+
+/**
+ * Reads Base UI's field registry from inside its Form (GEO-999), so `warningSchema` can run on
+ * blur with the same typed values `onFormSubmit` gets, not FormData strings.
+ */
+function FormValuesBridge({ getterRef }: { getterRef: React.MutableRefObject<() => Values> }) {
+  const { formRef } = useFormContext();
+  getterRef.current = () => {
+    const values: Values = {};
+    for (const field of formRef.current?.fields.values() ?? []) {
+      if (field.name) values[field.name] = field.getValue();
+    }
+    return values;
+  };
+  return null;
+}
+
 /* ============================================================
  * Root
  * ============================================================ */
@@ -119,6 +151,7 @@ export interface FormRootProps extends Omit<
 > {
   /**
    * Called with the form's values after it validates (and after `schema`, `transformValues`).
+   * `details.warnings` holds any warnings by field name (GEO-999): they never block the submit.
    * Base UI prevents the native submit, so use `action` instead for a server action.
    * Return a Promise to show `submitting` on Form.Submit until it settles.
    */
@@ -162,6 +195,17 @@ export interface FormRootProps extends Omit<
   transformValues?: (values: Values) => Values;
   /** A Standard Schema (Zod, Valibot, ArkType…), checked on submit. Its issues show by field name. */
   schema?: StandardSchemaV1;
+  /**
+   * Warnings by field `name` (a server, a form library). Shown by Field.Warning; they never
+   * block submit and aren't in the error summary (GEO-999).
+   */
+  warnings?: FormWarnings;
+  /**
+   * A second Standard Schema whose issues are warnings, not errors (Standard Schema has no
+   * severity). Checked when a field is left, on changes while its warning shows, and on submit.
+   * A field's warning shows once it has been visited, or after a submit.
+   */
+  warningSchema?: StandardSchemaV1;
   /** Translations. */
   labels?: Partial<FormLabels>;
 }
@@ -183,6 +227,8 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
       warnOnUnsavedChanges = false,
       transformValues,
       schema,
+      warnings: warningsProp,
+      warningSchema,
       labels: labelsProp,
       className,
       style,
@@ -274,6 +320,94 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
       };
     }, [buildSummary]);
 
+    /* ----- Warnings (GEO-999): never block submit, never in the summary ----- */
+    const [schemaWarnings, setSchemaWarnings] = React.useState<Record<string, string[]>>({});
+    // Schema warnings show for fields the user has left, and for every field after a submit
+    const [visited, setVisited] = React.useState<Set<string> | "all">(() => new Set());
+    const warnRunners = React.useRef(
+      new Map<symbol, { name: string | undefined; run: () => string[] }>(),
+    );
+    const schemaCheckSeq = React.useRef(0);
+    const warningSchemaRef = React.useRef(warningSchema);
+    warningSchemaRef.current = warningSchema;
+    const transformRef = React.useRef(transformValues);
+    transformRef.current = transformValues;
+
+    /** The form's current values, as Base UI's Form hands them to onFormSubmit (typed). */
+    const valuesGetter = React.useRef<() => Values>(() => ({}));
+    const readValues = React.useCallback(() => valuesGetter.current(), []);
+
+    /** Run `warningSchema` against values; its issues by field name. */
+    const checkWarningSchema = React.useCallback(
+      async (values?: Values): Promise<Record<string, string[]>> => {
+        const ws = warningSchemaRef.current;
+        if (!ws) return {};
+        const input =
+          values ?? (transformRef.current ? transformRef.current(readValues()) : readValues());
+        const result = await ws["~standard"].validate(input);
+        const next: Record<string, string[]> = {};
+        for (const issue of result.issues ?? []) {
+          const name = pathName(issue.path);
+          if (name) (next[name] ??= []).push(issue.message);
+        }
+        return next;
+      },
+      [readValues],
+    );
+
+    const warningsKey = JSON.stringify(warningsProp ?? {});
+    const byName = React.useMemo(() => {
+      const out: Record<string, string[]> = {};
+      for (const [name, messages] of Object.entries(schemaWarnings)) {
+        if (visited === "all" || visited.has(name)) out[name] = messages;
+      }
+      for (const [name, value] of Object.entries(warningsProp ?? {})) {
+        out[name] = Array.from(new Set([...(out[name] ?? []), ...toMessages(value)]));
+      }
+      return out;
+      // warningsProp by content: an inline object is new every render
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [schemaWarnings, visited, warningsKey]);
+
+    const warningsCtx = React.useMemo<FormWarningsContextValue>(
+      () => ({
+        byName,
+        register: (key, entry) => {
+          warnRunners.current.set(key, entry);
+          return () => warnRunners.current.delete(key);
+        },
+        fieldEvent: (name, kind) => {
+          if (kind === "blur" && name) {
+            setVisited((v) => (v === "all" || v.has(name) ? v : new Set(v).add(name)));
+          }
+          if (!warningSchemaRef.current) return;
+          // An async schema can resolve out of order: only the latest check applies
+          const seq = ++schemaCheckSeq.current;
+          void checkWarningSchema().then((next) => {
+            if (seq === schemaCheckSeq.current) setSchemaWarnings(next);
+          });
+        },
+      }),
+      [byName, checkWarningSchema],
+    );
+
+    /** Every warning at submit: each field's `warn`, `warningSchema`, and `warnings`. */
+    const collectWarnings = async (values: Values): Promise<Record<string, string[]>> => {
+      const seq = ++schemaCheckSeq.current;
+      const fromSchema = await checkWarningSchema(values);
+      if (seq === schemaCheckSeq.current) setSchemaWarnings(fromSchema);
+      setVisited("all");
+      const out: Record<string, string[]> = {};
+      const add = (name: string | undefined, messages: string[]) => {
+        if (!name || messages.length === 0) return;
+        out[name] = Array.from(new Set([...(out[name] ?? []), ...messages]));
+      };
+      for (const { name, run } of warnRunners.current.values()) add(name, run());
+      for (const [name, messages] of Object.entries(fromSchema)) add(name, messages);
+      for (const [name, value] of Object.entries(warningsProp ?? {})) add(name, toMessages(value));
+      return out;
+    };
+
     /* ----- Submit: transform, schema, then the consumer ----- */
     const [submitting, setSubmitting] = React.useState(false);
     const dirtySinceSubmit = React.useRef(false);
@@ -301,7 +435,9 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
       setSchemaErrors({});
       setSummaryErrors(buildSummaryWithoutFields());
       dirtySinceSubmit.current = false;
-      const result = onFormSubmit?.(transformed, details);
+      // GEO-999: warnings don't stop the submit; they travel with it
+      const warnings = await collectWarnings(transformed);
+      const result = onFormSubmit?.(transformed, withWarnings(details, warnings));
       if (result && typeof (result as Promise<unknown>).then === "function") {
         setSubmitting(true);
         try {
@@ -318,6 +454,9 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
     const handleReset: React.FormEventHandler<HTMLFormElement> = (event) => {
       onReset?.(event as Parameters<NonNullable<typeof onReset>>[0]);
       setSchemaErrors({});
+      schemaCheckSeq.current++;
+      setSchemaWarnings({});
+      setVisited(new Set());
       setSummaryErrors([]);
       dirtySinceSubmit.current = false;
     };
@@ -403,6 +542,7 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
         )}
         {...props}
       >
+        <FormValuesBridge getterRef={valuesGetter} />
         <FormStateContext.Provider value={stateCtx}>
           {showBuiltIn ? <FormErrorSummary /> : null}
           {/* Form-wide `disabled`: a fieldset disables every native control inside, and Base UI's
@@ -410,7 +550,9 @@ const Root = React.forwardRef<HTMLFormElement, FormRootProps>(
           <BaseFieldset.Root disabled={disabled} data-slot="form-fieldset" className="contents">
             <FormSummaryRegistryContext.Provider value={register}>
               <FormFieldContext.Provider value={fieldDefaults}>
-                <ControlSizeProvider size={size}>{children}</ControlSizeProvider>
+                <FormWarningsContext.Provider value={warningsCtx}>
+                  <ControlSizeProvider size={size}>{children}</ControlSizeProvider>
+                </FormWarningsContext.Provider>
               </FormFieldContext.Provider>
             </FormSummaryRegistryContext.Provider>
           </BaseFieldset.Root>
