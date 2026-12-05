@@ -1,0 +1,16 @@
+{
+  // GEO-987: type-checks the root e2e tools and the Playwright config, which belong to no
+  // workspace. They run with `node --experimental-strip-types`, so `erasableSyntaxOnly`
+  // rejects TypeScript-only syntax Node can't strip. Packages and apps keep their own tsconfig.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["e2e/**/*.ts", "playwright.config.ts"]
+}
