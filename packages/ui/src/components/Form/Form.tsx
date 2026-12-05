@@ -10,7 +10,7 @@
 import { FormErrorSummary, FormRoot, FormSubmit } from "./Form.parts";
 
 export type * from "./Form.parts";
-export type { FormNecessity, FormNecessityLabels } from "./context";
+export type { FormNecessity, FormNecessityLabels, FormWarnings, FieldWarnResult } from "./context";
 
 export const Form: {
   Root: typeof FormRoot;

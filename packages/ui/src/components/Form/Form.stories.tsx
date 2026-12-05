@@ -392,6 +392,102 @@ export const TransformValues: Story = {
 };
 
 /* ============================================================
+ * WARNINGS (GEO-999)
+ * ============================================================ */
+
+// Warnings come from a second Standard Schema (Standard Schema issues have no severity)
+const guestsWarningSchema: StandardSchemaV1 = {
+  "~standard": {
+    version: 1,
+    vendor: "example",
+    validate: (value) => {
+      const v = value as { guests?: string };
+      const guests = Number(v.guests);
+      return guests > 8
+        ? {
+            issues: [
+              { message: "Groups of more than 8 may be seated at two tables", path: ["guests"] },
+            ],
+          }
+        : { value };
+    },
+  },
+};
+
+/**
+ * Warnings tell people about something that might be wrong without stopping them. They never
+ * block submit, never set `aria-invalid` and aren't in the error summary (GOV.UK lists errors
+ * only). Three sources, all shown by `<Field.Warning />` with no children:
+ *
+ * - **`warn` on Field.Root**: a check like `validate` that returns a warning. It runs when focus
+ *   leaves the field, then on every change while the warning shows.
+ * - **`warnings` on Form.Root**: by field name, from a server or a form library. Shown at once.
+ * - **`warningSchema` on Form.Root**: a second Standard Schema whose issues are warnings. A
+ *   field's warning shows once it has been left, and every field's after a submit.
+ *
+ * `onFormSubmit` gets them in `details.warnings`. An error hides a field's validated warning
+ * until it's fixed. Try `sam@gmial.com`, then more than 8 guests, then submit.
+ */
+export const Warnings: Story = {
+  render: function WarningsStory() {
+    const [out, setOut] = React.useState("");
+    return (
+      <Frame className="flex flex-col gap-4">
+        <Form.Root
+          aria-label="Book a table"
+          warnings={{ phone: "This number couldn’t receive our last text. Check it’s right." }}
+          warningSchema={guestsWarningSchema}
+          // A blocked submit clears the last booking, so the status line never looks current
+          onInvalid={() => setOut("")}
+          onFormSubmit={(values, details) =>
+            setOut(
+              `Booked: ${JSON.stringify(values)}\nWarnings: ${JSON.stringify(
+                (details as { warnings?: unknown }).warnings,
+              )}`,
+            )
+          }
+        >
+          <Field.Root
+            name="email"
+            validate={(v) =>
+              String(v ?? "").includes("@")
+                ? null
+                : "Enter an email address in the correct format, like name@example.com"
+            }
+            warn={(v) =>
+              /@(gmial|gamil|gmal)\.com$/.test(String(v ?? ""))
+                ? "Check the email address: did you mean gmail.com?"
+                : null
+            }
+          >
+            <Field.Label>Email address</Field.Label>
+            <Input type="email" autoComplete="email" />
+            <Field.Error />
+            <Field.Warning />
+          </Field.Root>
+          <Field.Root name="phone">
+            <Field.Label>Mobile number</Field.Label>
+            <Input type="tel" autoComplete="tel" defaultValue="07700 900123" />
+            <Field.Warning />
+          </Field.Root>
+          <Field.Root name="guests">
+            <Field.Label>Number of guests</Field.Label>
+            <Input inputMode="numeric" defaultValue="4" className="w-24" />
+            <Field.Warning />
+          </Field.Root>
+          <Form.Submit>Book</Form.Submit>
+        </Form.Root>
+        {out && (
+          <p role="status" className="text-fg-default whitespace-pre-wrap font-mono text-sm">
+            {out}
+          </p>
+        )}
+      </Frame>
+    );
+  },
+};
+
+/* ============================================================
  * LABELS & LAYOUT
  * ============================================================ */
 
@@ -719,7 +815,13 @@ const recipes = [
       </Field.Root>
     )} />
 </Form.Root>
-// toFormErrors: Object.fromEntries(Object.entries(errors).map(([k, e]) => [k, e.message]))`,
+// toFormErrors: Object.fromEntries(Object.entries(errors).map(([k, e]) => [k, e.message]))
+// Warnings (GEO-999): RHF has none, so compute them from the values and pass them by name.
+// They never block submit; <Field.Warning /> with no children shows them.
+const values = watch();
+<Form.Root … warnings={{
+  email: values.email?.endsWith("@gmial.com") ? "Did you mean gmail.com?" : null,
+}}>`,
   },
   {
     title: "TanStack Form",
@@ -730,9 +832,12 @@ const recipes = [
     <Field.Root name="email" invalid={!field.state.meta.isValid}>
       <Input value={field.state.value} onValueChange={field.handleChange} onBlur={field.handleBlur} />
       <Field.Error match={!field.state.meta.isValid}>{field.state.meta.errors[0]}</Field.Error>
+      <Field.Warning />
     </Field.Root>)}
   </form.Field>
-</Form.Root>`,
+</Form.Root>
+// Warnings: pass them by name, e.g. from a second schema run in a form.Subscribe:
+// <Form.Root warnings={warningsFrom(form.state.values)}> — they never block submit`,
   },
   {
     title: "Server action (Next.js, React 19)",
@@ -755,7 +860,7 @@ export const Recipes: Story = {
       {recipes.map((r) => (
         <section key={r.title} aria-label={r.title}>
           <h2 className="text-fg-default mb-2 text-base font-semibold">{r.title}</h2>
-          <pre className="bg-surface-sunken text-fg-default overflow-x-auto rounded-md p-4 text-xs">
+          <pre className="bg-surface-sunken text-fg-default whitespace-pre-wrap break-words rounded-md p-4 text-xs">
             <code>{r.code}</code>
           </pre>
         </section>
