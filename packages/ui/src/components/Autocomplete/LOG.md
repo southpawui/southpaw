@@ -1,5 +1,12 @@
 # Autocomplete — Change Log
 
+## 2026-12-05 — Flaky "Try again" test: suite-wide timeouts (GEO-977)
+
+"error offers Try again without changing the text" sometimes failed under full-suite load. It timed out at 5.2s, just past Vitest's 5s default. It already waits on the real condition (`findByText` for the error), so there's no logic race; it was only slow.
+
+- **Fix (George, 2a):** suite-wide. `testTimeout` is now 15s (`vitest.config.ts`) and Testing Library's `asyncUtilTimeout` 3s (`vitest.setup.ts`).
+- **Not changed:** the test file and the component.
+
 ## 2026-12-02 — Warning state from the Field (GEO-955)
 
 George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
