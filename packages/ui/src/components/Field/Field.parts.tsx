@@ -9,6 +9,14 @@ import { FormFieldContext } from "../Form/context";
 import { ControlSizeProvider, type ControlSize } from "../../lib/control-size";
 import { FieldWarningContext } from "../../lib/field-warning";
 import { useFieldRootContext } from "@base-ui/react/internals/field-root-context";
+import { useLabelableContext } from "@base-ui/react/internals/labelable-provider";
+import {
+  FieldOrphanLabelContext,
+  SetFieldOrphanLabelContext,
+  focusLabelledControl,
+  isLabelable,
+  type FieldLabelMode,
+} from "../../lib/field-label";
 
 /**
  * Whether the nearest Field.Root was given `invalid` (e.g. app or server validation). Base UI's
@@ -61,7 +69,9 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(
             )}
             {...props}
           >
-            <WarningScope warning={warning}>{children}</WarningScope>
+            <WarningScope warning={warning}>
+              <OrphanLabelScope>{children}</OrphanLabelScope>
+            </WarningScope>
           </BaseField.Root>
         </FieldInvalidContext.Provider>
       </ControlSizeProvider>
@@ -81,6 +91,21 @@ function WarningScope({ warning, children }: { warning: boolean; children?: Reac
     <FieldWarningContext.Provider value={warning && !disabled}>
       {children}
     </FieldWarningContext.Provider>
+  );
+}
+
+/**
+ * GEO-994: when nothing in the Field is labelable (a lone Toggle or Button), Field.Label
+ * publishes its id here and those controls take it in `aria-labelledby`.
+ */
+function OrphanLabelScope({ children }: { children?: React.ReactNode }) {
+  const [orphanLabelId, setOrphanLabelId] = React.useState<string | undefined>(undefined);
+  return (
+    <SetFieldOrphanLabelContext.Provider value={setOrphanLabelId}>
+      <FieldOrphanLabelContext.Provider value={orphanLabelId}>
+        {children}
+      </FieldOrphanLabelContext.Provider>
+    </SetFieldOrphanLabelContext.Provider>
   );
 }
 
@@ -106,7 +131,45 @@ interface FieldLabelProps extends React.ComponentProps<typeof BaseField.Label> {
 }
 
 const Label = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
-  ({ className, required, optional, children, ...props }, ref) => {
+  ({ className, required, optional, children, onClick, ...props }, forwardedRef) => {
+    // GEO-994: a `<label for>` only when the control is labelable. A group (it registers a
+    // `null` control id) or a Field with nothing labelable gets a non-`<label>` that names the
+    // control through `aria-labelledby`; clicking it focuses the control's current tab stop.
+    // A consumer's `render` or `nativeLabel` decides for itself.
+    const { controlId, labelId } = useLabelableContext();
+    const setOrphan = React.useContext(SetFieldOrphanLabelContext);
+    const labelRef = React.useRef<HTMLElement | null>(null);
+    const ref = React.useCallback(
+      (node: HTMLElement | null) => {
+        labelRef.current = node;
+        if (typeof forwardedRef === "function") forwardedRef(node as HTMLLabelElement);
+        else if (forwardedRef) forwardedRef.current = node as HTMLLabelElement;
+      },
+      [forwardedRef],
+    );
+    const consumerDecides = props.render !== undefined || props.nativeLabel !== undefined;
+    const [mode, setMode] = React.useState<FieldLabelMode>("native");
+    // Every commit: the control can mount, unmount or change id after the label. A DOM
+    // lookup by id is cheap, and an unchanged mode doesn't re-render (so no update loop).
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- deliberately runs on every commit
+    React.useLayoutEffect(() => {
+      if (consumerDecides) return;
+      if (controlId === null) {
+        setMode("group");
+        return;
+      }
+      const doc = labelRef.current?.ownerDocument;
+      const control = controlId && doc ? doc.getElementById(controlId) : null;
+      setMode(control && isLabelable(control) ? "native" : "orphan");
+    });
+    const orphanId = mode === "orphan" && !consumerDecides ? labelId : undefined;
+    React.useLayoutEffect(() => {
+      if (!setOrphan || !orphanId) return;
+      setOrphan(orphanId);
+      return () => setOrphan(undefined);
+    }, [setOrphan, orphanId]);
+    const native = consumerDecides || mode === "native";
+
     // GEO-935 (approved shared change): inside a Form, the Form's `necessity` decides the
     // marking. "optional": "(optional)" text and no asterisk (GOV.UK); "required": "(required)"
     // text; "none": nothing. Outside a Form, the asterisk and "(Optional)" stay as before.
@@ -149,6 +212,7 @@ const Label = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
       <BaseField.Label
         ref={ref}
         data-slot="field-label"
+        {...(native ? {} : { nativeLabel: false, render: <div />, "data-label-for": mode })}
         data-necessity={form?.necessity}
         className={mergeClassName(
           cn(
@@ -163,6 +227,10 @@ const Label = React.forwardRef<HTMLLabelElement, FieldLabelProps>(
           className,
         )}
         {...props}
+        onClick={(event: Parameters<NonNullable<typeof onClick>>[0]) => {
+          onClick?.(event);
+          if (!native && !event.defaultPrevented) focusLabelledControl(event.currentTarget);
+        }}
       >
         {children}
         {marking}
