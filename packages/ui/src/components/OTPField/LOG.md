@@ -1,5 +1,40 @@
 # OTPField — Change Log
 
+## 2026-12-03 — Messages on the slot you enter on (GEO-988)
+
+Before, the Field's `aria-describedby` (hint, error, warning) sat only on the group and the hidden input. VoiceOver ignores descriptions on a group (WebKit bug 256302), so the messages were never read. Research is in RESEARCH.md › "Messages on the code slots (GEO-988)".
+
+George chose 1a and 2a ("988 a a, I'll do VoiceOver"):
+
+- **The slot you enter on is described.** Entering means coming from outside the group: Tab, Shift+Tab, or a click. Slots reached by typing or arrow keys aren't described, because typing moves focus, and a description on every slot would be re-read after each digit. The group keeps its own description.
+- **No live announcement (2a).**
+- **How it works.** The Root copies the group's `aria-describedby` onto the focused slot until a key is pressed inside the group. The keydown is caught in the capture phase, before the slot's own handler moves focus. Entering from outside resets this. The copy is re-synced after the task, because Base UI moves a click past the first empty slot back to that slot, and the slot it lands on is the one read. Leaving the group clears it, so only the focused slot is ever described. The consumer's `onFocus`, `onBlur` and `onKeyDownCapture` still run.
+- **Measured in Chromium** (Messages story, via `Accessibility.getPartialAXTree`):
+  - Tab in, Shift+Tab in, and a click on slot 4 (redirected to slot 3) each carry the messages.
+  - Typing and ArrowLeft carry none.
+  - Error slots have `aria-invalid`; warning slots don't.
+- **Screen readers.** George is testing with VoiceOver using the script in RESEARCH.md. NVDA is skipped because there's no Windows machine.
+- **Story:** "Messages" covers hint only, error and warning, with Before and After buttons for Tab and Shift+Tab.
+- **Tests:** 8 in "OTPField slot messages (GEO-988)". Without the change, 6 fail.
+- **VoiceOver:** George ran the script in RESEARCH.md in Safari and signed off ("sign off 988", 2026-12-05).
+
+### Sign-off /improve (2026-12-05)
+
+Findings fixed:
+
+1. **A message that appears while you're on the entry slot wasn't added to it.** The slot kept a copy of the ids from the moment you entered. For example, an error from async validation, or a "code expired" warning on a timer, was missing. Now a MutationObserver watches the group's `aria-describedby` while focus is inside and re-syncs. Once you've pressed a key in the group, the slot stays undescribed (2a: no live announcement). Regression test added.
+2. **Rendering into another window (an iframe or a pop-out) broke the typing rule.** `relatedTarget instanceof Node` is false for nodes from another window, so every move between slots counted as entering, and the messages were re-read after each digit. Now it uses `contains()` with a null check. `blurOnComplete` had the same `instanceof HTMLElement` check (it was there before GEO-988) and is fixed the same way. Regression test renders into a jsdom iframe.
+3. **Test gaps:**
+   - Coming back after typing (Tab out, Shift+Tab in) reads the messages again.
+   - The consumer's `onBlur` and `onKeyDownCapture` still run.
+
+Considered, not changed:
+
+- **Paste from the context menu** moves focus inside the group with no keydown, so the slot focus lands on is described and the messages are read once. That's an entry-like move and isn't repeated, so it's left as is.
+- **The last slot keeps its description while you type there**, because focus doesn't move. Typing into the entry slot doesn't change what's announced, so it's harmless.
+
+Checks: OTPField 50 tests, full suite 1745 passing, typecheck and ESLint clean.
+
 ## 2026-12-02 — Warning state from the Field (GEO-955)
 
 George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
