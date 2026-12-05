@@ -1,5 +1,10 @@
 # RadioGroup — Change Log
 
+## 2026-12-05 — Registers as a group with its Field (GEO-994)
+
+- **Change:** RadioGroup.Root registers a `null` control id with Base UI's labelable provider, as Base UI's CheckboxGroup does. A Field.Label above it no longer renders `for` pointing at an id nothing has. It renders a `<div>` that names the radiogroup through `aria-labelledby`, and clicking it focuses the checked radio (else the first enabled one). See Field/LOG.md.
+- **Story:** "Field label or Fieldset legend", with both ways to label the group and when to use which. The Fieldset version renders the group as the fieldset (`render={<RadioGroup.Root />}`), so it's named once.
+
 ## 2026-12-02 — Warning state from the Field (GEO-955)
 
 George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.

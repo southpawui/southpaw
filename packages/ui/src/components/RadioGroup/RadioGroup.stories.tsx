@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { RadioGroup } from "./RadioGroup";
 import { Field } from "../Field/Field";
+import { Fieldset } from "../Fieldset/Fieldset";
 import { cn } from "../../lib/cn";
 
 const meta: Meta = {
@@ -38,6 +39,50 @@ export const Default: Story = {
           <RadioOption value="none" label="None" />
         </RadioGroup.Root>
       </Field.Root>
+    </div>
+  ),
+};
+
+/* ============================================================
+ * FIELD LABEL OR FIELDSET LEGEND (GEO-994)
+ * ============================================================ */
+
+export const FieldOrFieldset: Story = {
+  name: "Field label or Fieldset legend",
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "Two ways to label a group. **`Field.Label`** suits a group that is one question among other fields in a form: it renders a plain element, not a `<label>`, names the group through `aria-labelledby`, and clicking it focuses the selected option or the first one (GEO-994). **`Fieldset.Legend`** suits a question that a page or a section asks, or a group that needs its own border, description or error (GOV.UK, Base UI's forms handbook). Render the group as the fieldset (`render={<RadioGroup.Root />}`), so it's named once, not twice. Both give screen readers the same name.",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-col gap-8 sm:max-w-md">
+      <section aria-label="With Field.Label">
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
+          Field.Label
+        </p>
+        <Field.Root>
+          <Field.Label>Delivery</Field.Label>
+          <RadioGroup.Root defaultValue="standard">
+            <RadioOption value="standard" label="Standard (3 to 5 days)" />
+            <RadioOption value="express" label="Express (next day)" />
+          </RadioGroup.Root>
+        </Field.Root>
+      </section>
+      <section aria-label="With Fieldset.Legend">
+        <p className="text-fg-muted mb-3 text-xs font-medium uppercase tracking-wide">
+          Fieldset.Legend
+        </p>
+        <Field.Root>
+          <Fieldset.Root render={<RadioGroup.Root defaultValue="standard" />}>
+            <Fieldset.Legend>How should we deliver your order?</Fieldset.Legend>
+            <RadioOption value="standard" label="Standard (3 to 5 days)" />
+            <RadioOption value="express" label="Express (next day)" />
+          </Fieldset.Root>
+        </Field.Root>
+      </section>
     </div>
   ),
 };

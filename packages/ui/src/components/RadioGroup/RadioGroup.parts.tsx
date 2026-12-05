@@ -8,6 +8,7 @@ import { mergeClassName } from "../../lib/merge-class-name";
 import { mergeRefs } from "../../lib/merge-refs";
 import { useFormResetKey } from "../../lib/use-form-reset";
 import { useFieldWarning } from "../../lib/field-warning";
+import { useLabelableId } from "@base-ui/react/internals/labelable-provider";
 
 /* ============================================================
  * Root
@@ -15,6 +16,10 @@ import { useFieldWarning } from "../../lib/field-warning";
 
 const Root = React.forwardRef<HTMLDivElement, React.ComponentProps<typeof BaseRadioGroup>>(
   ({ className, ...props }, ref) => {
+    // GEO-994: the group is the Field's control and Base UI names it with `aria-labelledby`, so
+    // it registers a `null` control id (as Base UI's CheckboxGroup does). Field.Label then has
+    // no `for` pointing at an id nothing has, and renders as a non-`<label>`.
+    useLabelableId({ id: null });
     // GEO-979: remount on a form reset, so the control returns to its default (Base UI keeps
     // its value in state, which a native reset doesn't touch).
     const [resetKey, setResetElement] = useFormResetKey<HTMLDivElement>({ form: props.form });
