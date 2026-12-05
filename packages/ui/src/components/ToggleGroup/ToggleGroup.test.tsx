@@ -334,14 +334,17 @@ describe("ToggleGroup", () => {
       expect(group().className).toContain("[&>[role=separator]]:!bg-transparent");
     });
 
-    it("warns when the group has no accessible name", () => {
+    it("warns when the group has no accessible name", async () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
       render(
         <ToggleGroup.Root>
           <Toggle value="a" label="A" />
         </ToggleGroup.Root>,
       );
-      expect(warn.mock.calls.some((c) => String(c[0]).includes("ToggleGroup"))).toBe(true);
+      // After the commit (GEO-994), so a Field.Label's id has had time to land
+      await waitFor(() =>
+        expect(warn.mock.calls.some((c) => String(c[0]).includes("ToggleGroup"))).toBe(true),
+      );
     });
   });
 });
