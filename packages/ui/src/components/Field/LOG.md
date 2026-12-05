@@ -1,5 +1,16 @@
 # Field — Change Log
 
+## 2026-12-05 — `warn` on Field.Root; Field.Warning shows validated warnings (GEO-999)
+
+- **`warn` (1a):** a sibling of `validate` that returns a warning (`string | string[] | null`). It never makes the field invalid or blocks submit. It gets the field's value and every named field's value, from Base UI's form registry; outside a Form it reads its own control.
+- **When it runs (4a):** when focus leaves the field, then on every change while a warning shows (input, change, click and keyup, read after the event). This is the same whatever the Form's `validationMode`. It also runs on submit, for `details.warnings`.
+- **Display (6a):** the Field's warning context turns on whenever there's a validated warning, so every control shows amber with no changes to the controls. Field.Warning **with no children** shows the validated messages: the Field's `warn` plus the Form's `warnings` and `warningSchema` for its name, one per line. That message is hidden while the field has an error (Carbon: invalid beats warn).
+- **Not changed:** Field.Root's own `data-warning` attribute still follows only its `warning` prop, as decided in GEO-955. Validated warnings light the controls through the context.
+- **Unchanged (GEO-955):** the `warning` prop and Field.Warning children work as before, including showing next to an error (decision 5a).
+- **A11y:** the message is a Base UI Description, so it's in the control's `aria-describedby`. No `aria-invalid`, no live region (Ant, Carbon).
+- **Sign-off /improve:** a form reset now clears the field's own `warn` message (it stayed after the value went back), and a disabled field's runner returns nothing at submit.
+- **Tests:** `Form/Form.warnings.test.tsx` (field `warn`, outside a Form, validationMode, error hides it, GEO-955 regression).
+
 ## 2026-12-05 — Field.Label fits its control: `<label for>`, group label, or lone control (GEO-994)
 
 Before: Field.Label always rendered `<label for>`. For a RadioGroup or ToggleGroup, `for` pointed at an id no element had. Combobox and Autocomplete pointed at a stale id, so clicking the label didn't focus the input. A lone Toggle or Button wasn't named by the label at all. A Chromium probe of all 544 component stories found this in 45. axe has no rule for it, which is why `pnpm a11y` missed it. Research: RESEARCH.md › "Labels on group controls and comboboxes". George: "994 a a a a a a".

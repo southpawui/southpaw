@@ -5,7 +5,13 @@ import { Field as BaseField } from "@base-ui/react/field";
 import { Warning as WarningIcon, WarningCircle } from "@phosphor-icons/react";
 import { cn } from "../../lib/cn";
 import { mergeClassName } from "../../lib/merge-class-name";
-import { FormFieldContext } from "../Form/context";
+import {
+  FormFieldContext,
+  FormWarningsContext,
+  toMessages,
+  type FieldWarnResult,
+} from "../Form/context";
+import { useFormContext } from "@base-ui/react/internals/form-context";
 import { ControlSizeProvider, type ControlSize } from "../../lib/control-size";
 import { FieldWarningContext } from "../../lib/field-warning";
 import { useFieldRootContext } from "@base-ui/react/internals/field-root-context";
@@ -41,10 +47,32 @@ interface FieldRootProps extends React.ComponentProps<typeof BaseField.Root> {
    * own `warning` wins; `invalid` outranks it on the border; a disabled Field shows none.
    */
   warning?: boolean;
+  /**
+   * A check whose message is a warning, not an error (GEO-999; Ant's `warningOnly`, Redux
+   * Form's `warn`). It never makes the field invalid or blocks submit. It runs when focus leaves
+   * the field, then on every change while a warning shows, and again on submit (its warnings
+   * reach `onFormSubmit` in `details.warnings`). Field.Warning with no children shows it.
+   */
+  warn?: (value: unknown, formValues: Record<string, unknown>) => FieldWarnResult;
 }
 
+/** GEO-999: the Field's validated warning messages (its `warn`, and the Form's by name). */
+const FieldWarningMessagesContext = React.createContext<string[]>([]);
+
 const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(
-  ({ className, orientation: orientationProp, size, warning = false, children, ...props }, ref) => {
+  (
+    { className, orientation: orientationProp, size, warning = false, warn, children, ...props },
+    forwardedRef,
+  ) => {
+    const rootRef = React.useRef<HTMLDivElement | null>(null);
+    const ref = React.useCallback(
+      (node: HTMLDivElement | null) => {
+        rootRef.current = node;
+        if (typeof forwardedRef === "function") forwardedRef(node);
+        else if (forwardedRef) forwardedRef.current = node;
+      },
+      [forwardedRef],
+    );
     // GEO-935: inside a Form, the Form's layout is the default; the Field's own prop wins
     const formDefaults = React.useContext(FormFieldContext);
     const orientation = orientationProp ?? formDefaults?.orientation ?? "vertical";
@@ -69,7 +97,7 @@ const Root = React.forwardRef<HTMLDivElement, FieldRootProps>(
             )}
             {...props}
           >
-            <WarningScope warning={warning}>
+            <WarningScope warning={warning} warn={warn} name={props.name} rootRef={rootRef}>
               <OrphanLabelScope>{children}</OrphanLabelScope>
             </WarningScope>
           </BaseField.Root>
@@ -85,11 +113,129 @@ Root.displayName = "Field.Root";
  * Fieldset around it (Form `disabled`, a disabled ButtonGroup). So a disabled Form shows no
  * warning message or amber border either (sign-off /improve finding, GEO-955).
  */
-function WarningScope({ warning, children }: { warning: boolean; children?: React.ReactNode }) {
+function WarningScope({
+  warning,
+  warn,
+  name,
+  rootRef,
+  children,
+}: {
+  warning: boolean;
+  warn?: FieldRootProps["warn"];
+  name?: string;
+  rootRef: React.RefObject<HTMLDivElement | null>;
+  children?: React.ReactNode;
+}) {
   const { disabled } = useFieldRootContext(true) ?? {};
+  const baseForm = useFormContext();
+  const formWarnings = React.useContext(FormWarningsContext);
+
+  // GEO-999: `warn` runs against Base UI's form registry: this field's own entry (found by its
+  // control, so an unnamed field works too) and every named field's value.
+  const warnRef = React.useRef(warn);
+  warnRef.current = warn;
+  const runWarn = React.useCallback((): string[] => {
+    const check = warnRef.current;
+    if (!check) return [];
+    const root = rootRef.current;
+    const fields = Array.from(baseForm.formRef.current?.fields.values() ?? []);
+    const formValues: Record<string, unknown> = {};
+    for (const field of fields) if (field.name) formValues[field.name] = field.getValue();
+    const own = fields.find((field) => {
+      const control = field.controlRef.current;
+      return root && control ? root.contains(control) : false;
+    });
+    const value = own ? own.getValue() : name ? formValues[name] : undefined;
+    return toMessages(check(value, formValues));
+  }, [baseForm, name, rootRef]);
+
+  const [ownMessages, setOwnMessages] = React.useState<string[]>([]);
+  const disabledRef = React.useRef(disabled);
+  disabledRef.current = disabled;
+  const formMessages = (name && formWarnings?.byName[name]) || [];
+  const messages = React.useMemo(
+    () => Array.from(new Set([...ownMessages, ...formMessages])),
+    // formMessages is a new array each render; compare by content
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ownMessages, formMessages.join("\u0000")],
+  );
+
+  // Register with the Form, so a submit can collect every field's warnings
+  const register = formWarnings?.register;
+  React.useEffect(() => {
+    if (!register || !warn) return;
+    const key = Symbol();
+    return register(key, {
+      name,
+      run: () => {
+        // A disabled field isn't submitted, so its warnings aren't either
+        if (disabledRef.current) return [];
+        const next = runWarn();
+        setOwnMessages(next);
+        return next;
+      },
+    });
+  }, [register, warn, name, runWarn]);
+
+  // On blur (focus leaves the field), then on every change while a warning shows. Read after
+  // the event, once the control has committed its value.
+  const showingRef = React.useRef(false);
+  showingRef.current = messages.length > 0;
+  const fieldEvent = formWarnings?.fieldEvent;
+  React.useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const later = (fn: () => void) => {
+      clearTimeout(timer);
+      timer = setTimeout(fn, 0);
+    };
+    const onFocusOut = (event: FocusEvent) => {
+      const to = event.relatedTarget as Node | null;
+      if (to && root.contains(to)) return;
+      later(() => {
+        if (warnRef.current) setOwnMessages(runWarn());
+        fieldEvent?.(name, "blur");
+      });
+    };
+    const onChange = () => {
+      if (!showingRef.current) return;
+      later(() => {
+        if (warnRef.current) setOwnMessages(runWarn());
+        fieldEvent?.(name, "change");
+      });
+    };
+    // A form reset puts the value back, so the field's own warning goes too
+    const form = root.closest("form");
+    const onReset = () => {
+      clearTimeout(timer);
+      setOwnMessages([]);
+    };
+    form?.addEventListener("reset", onReset);
+    root.addEventListener("focusout", onFocusOut);
+    root.addEventListener("input", onChange);
+    root.addEventListener("change", onChange);
+    // Base UI controls that aren't native inputs (Select, Combobox values, Checkbox) commit
+    // through clicks and keys; re-check after those too while a warning shows
+    root.addEventListener("click", onChange);
+    root.addEventListener("keyup", onChange);
+    return () => {
+      clearTimeout(timer);
+      form?.removeEventListener("reset", onReset);
+      root.removeEventListener("focusout", onFocusOut);
+      root.removeEventListener("input", onChange);
+      root.removeEventListener("change", onChange);
+      root.removeEventListener("click", onChange);
+      root.removeEventListener("keyup", onChange);
+    };
+  }, [rootRef, runWarn, fieldEvent, name]);
+
+  const active = (warning || messages.length > 0) && !disabled;
   return (
-    <FieldWarningContext.Provider value={warning && !disabled}>
-      {children}
+    <FieldWarningContext.Provider value={active}>
+      <FieldWarningMessagesContext.Provider value={disabled ? [] : messages}>
+        {children}
+      </FieldWarningMessagesContext.Provider>
     </FieldWarningContext.Provider>
   );
 }
@@ -273,7 +419,26 @@ interface FieldWarningProps extends React.ComponentProps<typeof BaseField.Descri
 const Warning = React.forwardRef<HTMLParagraphElement, FieldWarningProps>(
   ({ className, hideIcon = false, srPrefix = "Warning: ", children, ...props }, ref) => {
     const active = React.useContext(FieldWarningContext);
-    if (!active || children == null || children === false) return null;
+    // GEO-999: with no children, the validated warning (Field.Root `warn`, the Form's `warnings`
+    // or `warningSchema`). Hidden while the field has an error (Carbon: invalid beats warn).
+    // Children are the GEO-955 manual message and keep showing next to an error (decision 5a).
+    const validated = React.useContext(FieldWarningMessagesContext);
+    const rootInvalid = React.useContext(FieldInvalidContext);
+    const { state } = useFieldRootContext(true) ?? {};
+    const hasError = rootInvalid || state?.valid === false;
+    const fromValidation = children == null || children === false;
+    const content = fromValidation
+      ? hasError || validated.length === 0
+        ? null
+        : validated.length === 1
+          ? validated[0]
+          : validated.map((message) => (
+              <span key={message} className="block">
+                {message}
+              </span>
+            ))
+      : children;
+    if (!active || content == null) return null;
     return (
       <BaseField.Description
         ref={ref}
@@ -291,7 +456,7 @@ const Warning = React.forwardRef<HTMLParagraphElement, FieldWarningProps>(
         )}
         <span>
           <span className="sr-only">{srPrefix}</span>
-          {children}
+          {content}
         </span>
       </BaseField.Description>
     );
