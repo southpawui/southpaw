@@ -1,5 +1,10 @@
 # CheckboxGroup — Change Log
 
+## 2026-12-05 — Field label or Fieldset legend story (GEO-994)
+
+- Base UI's CheckboxGroup already registered a `null` control id, so it had no dangling `for`. A Field.Label above it now renders a `<div>`, and clicking it focuses the first checked box, else the first enabled one. See Field/LOG.md.
+- **Story:** "Field label or Fieldset legend" (`render={<CheckboxGroup.Root />}` on the Fieldset). This doesn't change the earlier "no fieldset/legend baked in" decision: it's composition, as that entry recommends.
+
 ## 2026-12-02 — Warning state from the Field (GEO-955)
 
 George approved 1a–8a ("955 all a"). Validation-driven warnings (9a) are GEO-999.
