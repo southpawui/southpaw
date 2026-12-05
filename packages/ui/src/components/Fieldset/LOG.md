@@ -1,5 +1,10 @@
 # Fieldset — Change Log
 
+## 2026-12-05 — Legend inside a group rendered as the fieldset (GEO-994)
+
+- **Fieldset.Legend** gets `data-connected-ignore`, so it's never a segment of an attached ToggleGroup or ButtonGroup when the group is rendered as the fieldset (`render={<ToggleGroup.Root />}`). ToggleGroup gives it its own line. The attribute has no effect in an ordinary fieldset; the Fieldset stories' screenshots are unchanged.
+- **Sign-off /improve:** `basis-full` moved off the legend and onto ToggleGroup's legend selector. On the legend itself it applied in any flex container, including column ones, where it sets the height basis.
+
 ## 2026-11-29 — A state-function className is kept (GEO-958)
 
 Base UI types `className` as `string | (state) => string`. `cn()` drops a function without a word, because clsx ignores it and TypeScript accepts it (clsx's `ClassValue` includes `Record<string, any>`).

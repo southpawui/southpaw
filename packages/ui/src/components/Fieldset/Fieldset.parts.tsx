@@ -69,6 +69,9 @@ const Legend = React.forwardRef<
   <BaseFieldset.Legend
     ref={ref}
     data-slot="fieldset-legend"
+    // GEO-994: a group rendered as the fieldset (`render={<ToggleGroup.Root />}`) has the legend
+    // as a child. It's never a segment of an attached group (the group gives it its own line).
+    data-connected-ignore=""
     className={mergeClassName(
       cn(
         "text-fg-default text-sm font-semibold",
