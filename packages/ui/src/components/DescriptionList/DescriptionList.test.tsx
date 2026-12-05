@@ -619,10 +619,24 @@ describe("signoff regressions", () => {
     const [first, second] = screen.getAllByRole("button");
     await userEvent.click(first!);
     await waitFor(() => expect(announcer()).toHaveTextContent("Copied"));
-    await userEvent.click(second!);
-    // Forced: the region empties, then says "Copied" again
-    expect(announcer()).toHaveTextContent("");
-    await waitFor(() => expect(announcer()).toHaveTextContent("Copied"));
+    // Record every change to the region's text from here (GEO-977). Checking it's empty
+    // straight after the click raced the clipboard promise and the write delay under load.
+    const region = announcer()!;
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => seen.push(region.textContent ?? ""));
+    observer.observe(region, { childList: true, characterData: true, subtree: true });
+    try {
+      await userEvent.click(second!);
+      // Forced: the region empties, then says "Copied" again
+      const emptiedThenCopied = () => {
+        const emptied = seen.indexOf("");
+        return emptied >= 0 && seen.slice(emptied + 1).includes("Copied");
+      };
+      await waitFor(() => expect(emptiedThenCopied()).toBe(true));
+    } finally {
+      // Also on failure, so the observer doesn't outlive this test
+      observer.disconnect();
+    }
   });
 
   it("Escape dismisses the held-open 'Copied' tooltip (WCAG 1.4.13)", async () => {

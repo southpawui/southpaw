@@ -1,5 +1,21 @@
 # DescriptionList — Change Log
 
+## 2026-12-05 — The force-announce test no longer races (GEO-977)
+
+The test "a second copy within the announcer's window is announced again (force)" failed now and then under full-suite load. After the second click it checked synchronously that the live region was empty. But `announce()` runs only after the clipboard promise resolves, and it writes "Copied" again after `ANNOUNCE_WRITE_DELAY_MS`. Under load, the check landed either before the clear (the region still said "Copied" from the first copy) or after the re-write.
+
+- **Fix (George, 1a):** a MutationObserver records every change to the region's text from the second click on, and the test waits for "" followed by "Copied". It uses real timers. Component code is unchanged.
+- **Still catches the regression:** with `force` ignored in `announce()`, the test fails.
+- **Considered, not chosen:** fake timers (1b), which would step past the real write delay instead of observing it.
+- **Suite-wide (2a):** Testing Library's `asyncUtilTimeout` is now 3s and Vitest's `testTimeout` 15s (`vitest.setup.ts`, `vitest.config.ts`).
+
+### Sign-off /improve (2026-12-05, "sign off 977")
+
+- **Fixed:** the observer is now disconnected in a `finally` block, so a failed wait can't leave it running into later tests.
+- **Rejected: reading the text per mutation record instead of when the callback runs.** The clear and the re-write happen in separate tasks, 100ms apart (`ANNOUNCE_WRITE_DELAY_MS`), so each one gets its own callback.
+- **Rejected: asserting the second click lands inside the 7s window.** That would bring back the wall-clock dependence George chose to avoid (1a, real timers). A gap that long only happens under extreme load, and the test would then pass without proving `force`. That's a weaker check, not a false failure.
+- **Suite time is unchanged** with the 3s waits (17–18s, against 19s before), so no test was relying on a wait timing out.
+
 ## 2026-11-28 — Uses the public CopyButton (GEO-978)
 
 - `Details copyable` now renders the public `CopyButton` (`size="sm"`, `data-slot="description-list-copy"` kept, `-my-1` so the row keeps its height). The internal `copy-button.tsx` is deleted.
