@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Every PR, not only PRs into main: the phase's stacked PRs target each other,
+  # so filtering to main left them unchecked until the final merge.
   pull_request:
-    branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -98,7 +99,7 @@ jobs:
         run: npx wait-on http://127.0.0.1:6006 --timeout 60000
       - name: Verify enhanced components
         run: |
-          for component in button field input textarea select checkbox radio; do
+          for component in button field input textarea select checkbox radiogroup; do
             echo "--- Verifying $component ---"
             pnpm verify "$component" || exit 1
           done
